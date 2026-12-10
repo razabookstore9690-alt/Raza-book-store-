@@ -1,0 +1,1240 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Naat & Kalam Vocal Studio — Echo & Audio Editor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom range slider styling for studio feel */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid #ecfdf5;
+      margin-top: -6px;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.45);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 2px solid #ecfdf5;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- Main App Container -->
+  <div class="max-w-5xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+          <!-- Microphone SVG Icon -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Naat & Kalam Vocal Studio</h1>
+          <p class="text-xs sm:text-sm text-slate-400">Record, Mehfil & Studio Echo lagayein, aur Audio Trim/Edit karein</p>
+        </div>
+      </div>
+
+      <!-- Status Pill -->
+      <div class="flex items-center gap-2 self-start sm:self-center bg-slate-800/90 border border-slate-700/80 px-3.5 py-2 rounded-xl">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <span id="statusText" class="text-xs font-medium text-slate-300">Ready — Mic ya Audio File chunein</span>
+      </div>
+    </header>
+
+    <!-- Notification Banner (Replaces alert) -->
+    <div id="toastBanner" class="hidden items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-all">
+      <span id="toastMessage"></span>
+      <button id="toastCloseBtn" type="button" class="text-xs uppercase tracking-wider opacity-80 hover:opacity-100 px-2 py-1 rounded-lg">Close</button>
+    </div>
+
+    <!-- Step 1: Record or Upload Section -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-white">1. Awaz Record Karein ya File Upload Karein</h2>
+          <p class="text-xs text-slate-400">Mic se direct Naat/Kalam record karein ya phone/PC se audio file dalein</p>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 px-4 py-2 rounded-xl self-start sm:self-auto">
+          <span class="text-xs text-slate-400 uppercase tracking-wider">Timer</span>
+          <span id="recordTimer" class="font-mono text-lg font-bold text-emerald-400">00:00.0</span>
+        </div>
+      </div>
+
+      <!-- Live Recording Visualizer Canvas -->
+      <div class="relative w-full h-24 bg-slate-950 border border-slate-800 rounded-xl overflow-hidden">
+        <canvas id="liveCanvas" class="w-full h-full block"></canvas>
+        <div id="liveOverlayHint" class="absolute inset-0 flex items-center justify-center pointer-events-none text-xs text-slate-500">
+          Live Mic Visualizer (Recording shuru karne par yahan waves dikhengi)
+        </div>
+      </div>
+
+      <!-- Record & Upload Controls -->
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="btnStartRec" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-semibold px-5 py-3 rounded-xl shadow-lg shadow-rose-600/20 transition">
+          <span class="w-3 h-3 rounded-full bg-white"></span>
+          <span>Record Shuru Karein</span>
+        </button>
+
+        <button id="btnStopRec" type="button" disabled class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-white font-semibold px-5 py-3 rounded-xl border border-slate-700 transition">
+          <span class="w-3 h-3 rounded-sm bg-rose-400"></span>
+          <span>Stop Recording</span>
+        </button>
+
+        <label for="audioFileInput" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium px-5 py-3 rounded-xl border border-slate-700 cursor-pointer transition">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          <span>Audio File Upload</span>
+          <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Step 2: Echo & Reverb Presets + Fine Tuning -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-white">2. Echo & Reverb Style Chunein (Live Effect)</h2>
+          <p class="text-xs text-slate-400">Playback ke dauran bhi aap preset aur sliders real-time badal sakte hain</p>
+        </div>
+        <span id="activePresetBadge" class="self-start sm:self-center text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          Active: Mehfil / Stage Echo
+        </span>
+      </div>
+
+      <!-- Preset Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <!-- Preset 1: Mehfil / Stage Echo -->
+        <button type="button" data-preset="mehfil" class="preset-card text-left p-4 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 transition flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white text-sm sm:text-base">1. Mehfil / Stage Echo</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300">Live Hall</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Mehfil aur stage mic jaisa natural repeat echo (170ms delay, ~30% feedback, hall ambiance).
+          </p>
+        </button>
+
+        <!-- Preset 2: Studio Kalam Reverb -->
+        <button type="button" data-preset="studio" class="preset-card text-left p-4 rounded-xl border-2 border-slate-800 bg-slate-950/70 hover:border-slate-700 transition flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white text-sm sm:text-base">2. Studio Kalam Reverb</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300">Heart Touching</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Smooth studio vocal reverb (2.0s tail), halka 240ms stereo echo aur saaf vocal clarity.
+          </p>
+        </button>
+
+        <!-- Preset 3: None (Dry) -->
+        <button type="button" data-preset="dry" class="preset-card text-left p-4 rounded-xl border-2 border-slate-800 bg-slate-950/70 hover:border-slate-700 transition flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white text-sm sm:text-base">3. Original Awaz (Dry)</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300">No Echo</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Bina kisi echo ya reverb ke aapki asli clean recording sunne aur edit karne ke liye.
+          </p>
+        </button>
+      </div>
+
+      <!-- Fine-Tuning Sliders -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-800/80">
+        <!-- Echo Delay -->
+        <div class="bg-slate-950/70 border border-slate-800/90 p-3.5 rounded-xl space-y-2">
+          <div class="flex justify-between text-xs">
+            <label for="sliderDelay" class="font-medium text-slate-300">Echo Delay (Repeat)</label>
+            <span id="valDelay" class="font-mono text-emerald-400 font-semibold">170 ms</span>
+          </div>
+          <input id="sliderDelay" type="range" min="40" max="500" step="5" value="170" class="w-full" />
+        </div>
+
+        <!-- Echo Feedback -->
+        <div class="bg-slate-950/70 border border-slate-800/90 p-3.5 rounded-xl space-y-2">
+          <div class="flex justify-between text-xs">
+            <label for="sliderFeedback" class="font-medium text-slate-300">Echo Feedback (Goonj)</label>
+            <span id="valFeedback" class="font-mono text-emerald-400 font-semibold">30%</span>
+          </div>
+          <input id="sliderFeedback" type="range" min="0" max="75" step="1" value="30" class="w-full" />
+        </div>
+
+        <!-- Reverb Mix -->
+        <div class="bg-slate-950/70 border border-slate-800/90 p-3.5 rounded-xl space-y-2">
+          <div class="flex justify-between text-xs">
+            <label for="sliderReverb" class="font-medium text-slate-300">Hall / Studio Reverb</label>
+            <span id="valReverb" class="font-mono text-emerald-400 font-semibold">28%</span>
+          </div>
+          <input id="sliderReverb" type="range" min="0" max="85" step="1" value="28" class="w-full" />
+        </div>
+
+        <!-- Vocal Gain -->
+        <div class="bg-slate-950/70 border border-slate-800/90 p-3.5 rounded-xl space-y-2">
+          <div class="flex justify-between text-xs">
+            <label for="sliderGain" class="font-medium text-slate-300">Vocal Volume (Awaz)</label>
+            <span id="valGain" class="font-mono text-emerald-400 font-semibold">110%</span>
+          </div>
+          <input id="sliderGain" type="range" min="50" max="180" step="5" value="110" class="w-full" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3: Waveform Editor, Trim & Export -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-white">3. Recording Edit Karein (Trim / Cut) & Download</h2>
+          <p class="text-xs text-slate-400">Waveform par Start (Green) aur End (Amber) handles drag karke faltu hissa katein</p>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-mono bg-slate-950 border border-slate-800 px-3.5 py-2 rounded-xl self-start sm:self-auto">
+          <span class="text-emerald-400">Start: <strong id="trimStartLabel">0.00s</strong></span>
+          <span class="text-slate-600">|</span>
+          <span class="text-amber-400">End: <strong id="trimEndLabel">0.00s</strong></span>
+          <span class="text-slate-600">|</span>
+          <span class="text-slate-300">Total: <strong id="totalDurLabel">0.00s</strong></span>
+        </div>
+      </div>
+
+      <!-- Interactive Waveform Editor Canvas -->
+      <div class="relative w-full h-44 sm:h-52 bg-slate-950 border border-slate-800 rounded-xl overflow-hidden select-none touch-none">
+        <canvas id="waveCanvas" class="w-full h-full block cursor-ew-resize"></canvas>
+        <div id="waveEmptyState" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 pointer-events-none">
+          <p class="text-sm font-medium text-slate-400">Abhi koi recording load nahi hui hai</p>
+          <p class="text-xs text-slate-500 mt-1">Upar se Mic recording karein ya audio file upload karein</p>
+        </div>
+      </div>
+
+      <!-- Trim Action Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <!-- Playback Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btnPlaySelection" type="button" disabled class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-emerald-600/20 transition text-sm">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span id="playBtnText">Play with Echo</span>
+          </button>
+
+          <button id="btnStopPlay" type="button" disabled class="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-medium px-4 py-2.5 rounded-xl border border-slate-700 transition text-sm">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+            <span>Stop</span>
+          </button>
+        </div>
+
+        <!-- Edit & Export Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btnTrimKeep" type="button" disabled title="Sirf selected hissa rakhein, bahar ka kaat dein" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-emerald-300 font-medium px-3.5 py-2.5 rounded-xl border border-slate-700 transition text-xs sm:text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7.848 8.25l1.536.887M7.848 8.25a3 3 0 11-5.196-3 3 3 0 015.196 3zm1.536.887a2.165 2.165 0 011.083 1.839c.005.351.054.695.14 1.024M9.384 9.137l2.077 1.199M7.848 15.75l1.536-.887m-1.536.887a3 3 0 11-5.196 3 3 3 0 015.196-3zm1.536-.887a2.165 2.165 0 001.083-1.838c.005-.352.054-.695.14-1.025m-1.223 2.863l2.077-1.199m0-3.328a4.323 4.323 0 012.068-1.379l5.325-1.628a4.5 4.5 0 012.48-.044l.803.215-7.794 4.5m-2.882-1.664A4.331 4.331 0 0010.607 12m3.736 0l7.794 4.5-.802.215a4.5 4.5 0 01-2.48-.043l-5.326-1.629a4.324 4.324 0 01-2.068-1.379M14.343 12l-2.882 1.664" />
+            </svg>
+            <span>Trim (Keep Selected)</span>
+          </button>
+
+          <button id="btnCutMiddle" type="button" disabled title="Selected beech ka hissa delete karein" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-amber-300 font-medium px-3.5 py-2.5 rounded-xl border border-slate-700 transition text-xs sm:text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+            </svg>
+            <span>Cut Selection</span>
+          </button>
+
+          <button id="btnUndo" type="button" disabled class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-medium px-3.5 py-2.5 rounded-xl border border-slate-700 transition text-xs sm:text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+            </svg>
+            <span>Undo</span>
+          </button>
+
+          <button id="btnExportWav" type="button" disabled class="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 disabled:opacity-40 disabled:pointer-events-none text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-600/25 transition text-xs sm:text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span>Download WAV (With Echo)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    /**
+     * Naat & Kalam Vocal Studio
+     * Complete single-file Web Audio API recorder, real-time echo/reverb processor,
+     * waveform trim/cut editor, and offline WAV renderer.
+     */
+    (function () {
+      'use strict';
+
+      // --- State Management ---
+      let audioCtx = null;
+      let currentBuffer = null;     // Active AudioBuffer
+      let undoStack = [];           // Stack of previous AudioBuffers for Undo
+      let trimStartRatio = 0.0;     // 0.0 to 1.0
+      let trimEndRatio = 1.0;       // 0.0 to 1.0
+      let draggingHandle = null;    // 'start' | 'end' | 'seek' | null
+
+      // Recording State
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recStream = null;
+      let recAnalyser = null;
+      let recAnimId = null;
+      let recStartTime = 0;
+      let recTimerInterval = null;
+      let isRecording = false;
+
+      // Playback State & Live Effect Nodes
+      let isPlaying = false;
+      let playSourceNode = null;
+      let playStartTimeCtx = 0;
+      let playOffsetSec = 0;
+      let playDurationSec = 0;
+      let playAnimId = null;
+      let liveEffectNodes = null;
+
+      // Preset Configurations
+      const PRESETS = {
+        mehfil: {
+          name: 'Mehfil / Stage Echo',
+          delayMs: 170,
+          feedbackPct: 30,
+          reverbPct: 28,
+          gainPct: 110,
+          reverbDecay: 1.45,
+          highpassHz: 95,
+          stereoSpreadMs: 18
+        },
+        studio: {
+          name: 'Studio Kalam Reverb',
+          delayMs: 240,
+          feedbackPct: 20,
+          reverbPct: 45,
+          gainPct: 115,
+          reverbDecay: 2.1,
+          highpassHz: 110,
+          stereoSpreadMs: 32
+        },
+        dry: {
+          name: 'Original Awaz (Dry)',
+          delayMs: 120,
+          feedbackPct: 0,
+          reverbPct: 0,
+          gainPct: 100,
+          reverbDecay: 1.0,
+          highpassHz: 60,
+          stereoSpreadMs: 0
+        }
+      };
+
+      let activePresetKey = 'mehfil';
+
+      // --- DOM Elements ---
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const toastBanner = document.getElementById('toastBanner');
+      const toastMessage = document.getElementById('toastMessage');
+      const toastCloseBtn = document.getElementById('toastCloseBtn');
+
+      const recordTimer = document.getElementById('recordTimer');
+      const liveCanvas = document.getElementById('liveCanvas');
+      const liveOverlayHint = document.getElementById('liveOverlayHint');
+      const btnStartRec = document.getElementById('btnStartRec');
+      const btnStopRec = document.getElementById('btnStopRec');
+      const audioFileInput = document.getElementById('audioFileInput');
+
+      const presetCards = document.querySelectorAll('.preset-card');
+      const activePresetBadge = document.getElementById('activePresetBadge');
+      const sliderDelay = document.getElementById('sliderDelay');
+      const sliderFeedback = document.getElementById('sliderFeedback');
+      const sliderReverb = document.getElementById('sliderReverb');
+      const sliderGain = document.getElementById('sliderGain');
+      const valDelay = document.getElementById('valDelay');
+      const valFeedback = document.getElementById('valFeedback');
+      const valReverb = document.getElementById('valReverb');
+      const valGain = document.getElementById('valGain');
+
+      const waveCanvas = document.getElementById('waveCanvas');
+      const waveEmptyState = document.getElementById('waveEmptyState');
+      const trimStartLabel = document.getElementById('trimStartLabel');
+      const trimEndLabel = document.getElementById('trimEndLabel');
+      const totalDurLabel = document.getElementById('totalDurLabel');
+
+      const btnPlaySelection = document.getElementById('btnPlaySelection');
+      const playBtnText = document.getElementById('playBtnText');
+      const btnStopPlay = document.getElementById('btnStopPlay');
+      const btnTrimKeep = document.getElementById('btnTrimKeep');
+      const btnCutMiddle = document.getElementById('btnCutMiddle');
+      const btnUndo = document.getElementById('btnUndo');
+      const btnExportWav = document.getElementById('btnExportWav');
+
+      // --- Utility Functions ---
+      function getAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function showToast(msg, type = 'info') {
+        toastMessage.textContent = msg;
+        toastBanner.className = 'flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-sm font-medium transition-all';
+        if (type === 'error') {
+          toastBanner.classList.add('bg-rose-950/80', 'border-rose-700', 'text-rose-200');
+        } else if (type === 'success') {
+          toastBanner.classList.add('bg-emerald-950/80', 'border-emerald-700', 'text-emerald-200');
+        } else {
+          toastBanner.classList.add('bg-slate-800', 'border-slate-700', 'text-slate-200');
+        }
+      }
+
+      toastCloseBtn.addEventListener('click', () => {
+        toastBanner.classList.add('hidden');
+      });
+
+      function setStatus(text, colorClass = 'bg-emerald-400') {
+        statusText.textContent = text;
+        statusDot.className = `w-2.5 h-2.5 rounded-full ${colorClass}`;
+      }
+
+      function formatTimeMs(ms) {
+        const totalSec = ms / 1000;
+        const mins = Math.floor(totalSec / 60);
+        const secs = Math.floor(totalSec % 60);
+        const tenths = Math.floor((ms % 1000) / 100);
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+      }
+
+      function resizeCanvasToContainer(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+          canvas.width = Math.floor(rect.width * dpr);
+          canvas.height = Math.floor(rect.height * dpr);
+        }
+        return { width: canvas.width, height: canvas.height, dpr };
+      }
+
+      // --- Synthetic Impulse Response Generator for Studio/Hall Reverb ---
+      function createReverbImpulse(ctx, durationSec = 2.0, decayRate = 2.4) {
+        const sampleRate = ctx.sampleRate;
+        const length = Math.max(1, Math.floor(sampleRate * durationSec));
+        const impulse = ctx.createBuffer(2, length, sampleRate);
+
+        for (let ch = 0; ch < 2; ch++) {
+          const channelData = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const t = i / length;
+            // Smooth exponential decay with slight pre-delay softening
+            const env = Math.pow(1 - t, decayRate) * Math.min(1, i / (sampleRate * 0.025));
+            channelData[i] = (Math.random() * 2 - 1) * env;
+          }
+        }
+        return impulse;
+      }
+
+      // --- Build Web Audio API Effect Graph (Works for both Live Playback & Offline Export) ---
+      function buildEffectGraph(ctx, sourceNode, destinationNode) {
+        const delaySec = Number(sliderDelay.value) / 1000;
+        const feedbackVal = Number(sliderFeedback.value) / 100;
+        const reverbMix = Number(sliderReverb.value) / 100;
+        const vocalGainVal = Number(sliderGain.value) / 100;
+        const presetCfg = PRESETS[activePresetKey] || PRESETS.mehfil;
+
+        // 1. Clean Low-Cut Filter (removes mic rumble/boom before echo)
+        const highpass = ctx.createBiquadFilter();
+        highpass.type = 'highpass';
+        highpass.frequency.value = presetCfg.highpassHz;
+
+        // 2. Gentle Vocal Presence Boost
+        const presence = ctx.createBiquadFilter();
+        presence.type = 'peaking';
+        presence.frequency.value = 3200;
+        presence.Q.value = 1.0;
+        presence.gain.value = activePresetKey === 'dry' ? 0 : 2.5;
+
+        // 3. Dry Vocal Path
+        const dryGain = ctx.createGain();
+        dryGain.gain.value = 1.0;
+
+        // 4. Stereo Echo / Delay Path with Warm Damping Filter
+        const delayLeft = ctx.createDelay(1.5);
+        const delayRight = ctx.createDelay(1.5);
+        const spreadSec = (presetCfg.stereoSpreadMs || 0) / 1000;
+        delayLeft.delayTime.value = delaySec;
+        delayRight.delayTime.value = Math.min(1.45, delaySec + spreadSec);
+
+        const feedbackLeft = ctx.createGain();
+        const feedbackRight = ctx.createGain();
+        feedbackLeft.gain.value = feedbackVal;
+        feedbackRight.gain.value = feedbackVal;
+
+        const echoToneFilter = ctx.createBiquadFilter();
+        echoToneFilter.type = 'lowpass';
+        echoToneFilter.frequency.value = activePresetKey === 'studio' ? 4200 : 3400;
+
+        const echoWetGain = ctx.createGain();
+        echoWetGain.gain.value = feedbackVal > 0 ? 0.55 : 0;
+
+        // Merger for Stereo Delay
+        const delayMerger = ctx.createChannelMerger(2);
+
+        // 5. Hall / Studio Convolver Reverb Path
+        const convolver = ctx.createConvolver();
+        convolver.buffer = createReverbImpulse(ctx, presetCfg.reverbDecay, activePresetKey === 'studio' ? 2.1 : 2.8);
+
+        const reverbWetGain = ctx.createGain();
+        reverbWetGain.gain.value = reverbMix * 1.15;
+
+        // 6. Master Vocal Gain & Soft Limiter/Compressor
+        const masterGain = ctx.createGain();
+        masterGain.gain.value = vocalGainVal;
+
+        const compressor = ctx.createDynamicsCompressor();
+        compressor.threshold.value = -12;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.005;
+        compressor.release.value = 0.15;
+
+        // Wiring
+        sourceNode.connect(highpass);
+        highpass.connect(presence);
+
+        // Dry path
+        presence.connect(dryGain);
+        dryGain.connect(masterGain);
+
+        // Echo loop
+        presence.connect(echoToneFilter);
+        echoToneFilter.connect(delayLeft);
+        echoToneFilter.connect(delayRight);
+
+        delayLeft.connect(feedbackLeft);
+        feedbackLeft.connect(delayLeft);
+
+        delayRight.connect(feedbackRight);
+        feedbackRight.connect(delayRight);
+
+        delayLeft.connect(delayMerger, 0, 0);
+        delayRight.connect(delayMerger, 0, 1);
+        delayMerger.connect(echoWetGain);
+        echoWetGain.connect(masterGain);
+
+        // Reverb path
+        presence.connect(convolver);
+        convolver.connect(reverbWetGain);
+        reverbWetGain.connect(masterGain);
+
+        // Final Output
+        masterGain.connect(compressor);
+        compressor.connect(destinationNode);
+
+        return {
+          delayLeft,
+          delayRight,
+          feedbackLeft,
+          feedbackRight,
+          echoWetGain,
+          reverbWetGain,
+          masterGain,
+          spreadSec
+        };
+      }
+
+      function updateLiveEffectParams() {
+        const delaySec = Number(sliderDelay.value) / 1000;
+        const feedbackVal = Number(sliderFeedback.value) / 100;
+        const reverbMix = Number(sliderReverb.value) / 100;
+        const vocalGainVal = Number(sliderGain.value) / 100;
+
+        valDelay.textContent = `${sliderDelay.value} ms`;
+        valFeedback.textContent = `${sliderFeedback.value}%`;
+        valReverb.textContent = `${sliderReverb.value}%`;
+        valGain.textContent = `${sliderGain.value}%`;
+
+        if (liveEffectNodes && audioCtx) {
+          const now = audioCtx.currentTime;
+          liveEffectNodes.delayLeft.delayTime.setTargetAtTime(delaySec, now, 0.03);
+          liveEffectNodes.delayRight.delayTime.setTargetAtTime(Math.min(1.45, delaySec + liveEffectNodes.spreadSec), now, 0.03);
+          liveEffectNodes.feedbackLeft.gain.setTargetAtTime(feedbackVal, now, 0.03);
+          liveEffectNodes.feedbackRight.gain.setTargetAtTime(feedbackVal, now, 0.03);
+          liveEffectNodes.echoWetGain.gain.setTargetAtTime(feedbackVal > 0 ? 0.55 : 0, now, 0.03);
+          liveEffectNodes.reverbWetGain.gain.setTargetAtTime(reverbMix * 1.15, now, 0.03);
+          liveEffectNodes.masterGain.gain.setTargetAtTime(vocalGainVal, now, 0.03);
+        }
+      }
+
+      // --- Preset Selection Logic ---
+      function applyPreset(presetKey) {
+        const preset = PRESETS[presetKey];
+        if (!preset) return;
+
+        activePresetKey = presetKey;
+        sliderDelay.value = preset.delayMs;
+        sliderFeedback.value = preset.feedbackPct;
+        sliderReverb.value = preset.reverbPct;
+        sliderGain.value = preset.gainPct;
+
+        activePresetBadge.textContent = `Active: ${preset.name}`;
+
+        presetCards.forEach((card) => {
+          const isSelected = card.dataset.preset === presetKey;
+          if (isSelected) {
+            card.classList.remove('border-slate-800', 'bg-slate-950/70');
+            card.classList.add('border-emerald-500', 'bg-emerald-500/10');
+          } else {
+            card.classList.remove('border-emerald-500', 'bg-emerald-500/10');
+            card.classList.add('border-slate-800', 'bg-slate-950/70');
+          }
+        });
+
+        updateLiveEffectParams();
+
+        // If currently playing, restart seamlessly so convolver impulse updates too
+        if (isPlaying) {
+          stopPlayback();
+          startPlayback();
+        }
+      }
+
+      presetCards.forEach((card) => {
+        card.addEventListener('click', () => applyPreset(card.dataset.preset));
+      });
+
+      [sliderDelay, sliderFeedback, sliderReverb, sliderGain].forEach((slider) => {
+        slider.addEventListener('input', updateLiveEffectParams);
+      });
+
+      // --- Microphone Recording Logic ---
+      function drawLiveVisualizer() {
+        if (!isRecording || !recAnalyser) return;
+        const { width, height } = resizeCanvasToContainer(liveCanvas);
+        const ctx2d = liveCanvas.getContext('2d');
+        const bufferLen = recAnalyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLen);
+        recAnalyser.getByteTimeDomainData(dataArray);
+
+        ctx2d.fillStyle = '#020617';
+        ctx2d.fillRect(0, 0, width, height);
+
+        ctx2d.lineWidth = 2.5;
+        ctx2d.strokeStyle = '#10b981';
+        ctx2d.beginPath();
+
+        const sliceWidth = width / bufferLen;
+        let x = 0;
+        for (let i = 0; i < bufferLen; i++) {
+          const v = dataArray[i] / 128.0;
+          const y = (v * height) / 2;
+          if (i === 0) ctx2d.moveTo(x, y);
+          else ctx2d.lineTo(x, y);
+          x += sliceWidth;
+        }
+        ctx2d.lineTo(width, height / 2);
+        ctx2d.stroke();
+
+        recAnimId = requestAnimationFrame(drawLiveVisualizer);
+      }
+
+      async function startRecording() {
+        try {
+          if (isPlaying) stopPlayback();
+          const ctx = getAudioContext();
+
+          recStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+
+          const micSource = ctx.createMediaStreamSource(recStream);
+          recAnalyser = ctx.createAnalyser();
+          recAnalyser.fftSize = 1024;
+          micSource.connect(recAnalyser);
+
+          recordedChunks = [];
+          mediaRecorder = new MediaRecorder(recStream);
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = async () => {
+            try {
+              const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+              const arrayBuf = await blob.arrayBuffer();
+              const decoded = await ctx.decodeAudioData(arrayBuf);
+              loadNewAudioBuffer(decoded, false);
+              showToast('Recording mukammal hui! Ab echo preset aur trim tools use karein.', 'success');
+              setStatus('Recording Loaded', 'bg-emerald-400');
+            } catch (decodeErr) {
+              showToast('Audio decode karne mein masla aaya: ' + decodeErr.message, 'error');
+            }
+          };
+
+          mediaRecorder.start(100);
+          isRecording = true;
+          recStartTime = performance.now();
+
+          btnStartRec.disabled = true;
+          btnStopRec.disabled = false;
+          liveOverlayHint.classList.add('hidden');
+          setStatus('Recording chal rahi hai...', 'bg-rose-500 animate-pulse');
+
+          recTimerInterval = setInterval(() => {
+            recordTimer.textContent = formatTimeMs(performance.now() - recStartTime);
+          }, 100);
+
+          drawLiveVisualizer();
+        } catch (err) {
+          showToast('Microphone access nahi mila. Browser permission allow karein.', 'error');
+          setStatus('Mic Permission Error', 'bg-rose-500');
+        }
+      }
+
+      function stopRecording() {
+        if (!isRecording) return;
+        isRecording = false;
+        clearInterval(recTimerInterval);
+        cancelAnimationFrame(recAnimId);
+
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+        if (recStream) {
+          recStream.getTracks().forEach((track) => track.stop());
+          recStream = null;
+        }
+
+        btnStartRec.disabled = false;
+        btnStopRec.disabled = true;
+      }
+
+      btnStartRec.addEventListener('click', startRecording);
+      btnStopRec.addEventListener('click', stopRecording);
+
+      // --- File Upload Logic ---
+      audioFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          if (isPlaying) stopPlayback();
+          setStatus('Audio file load ho rahi hai...', 'bg-amber-400');
+          const ctx = getAudioContext();
+          const arrayBuf = await file.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(arrayBuf);
+          loadNewAudioBuffer(decoded, false);
+          showToast(`"${file.name}" load ho gayi! Echo aur Trim controls ready hain.`, 'success');
+          setStatus('File Loaded', 'bg-emerald-400');
+        } catch (err) {
+          showToast('Yeh audio file support nahi hui. MP3, WAV ya M4A try karein.', 'error');
+          setStatus('Upload Error', 'bg-rose-500');
+        } finally {
+          audioFileInput.value = '';
+        }
+      });
+
+      // --- Audio Buffer & Waveform Management ---
+      function loadNewAudioBuffer(buffer, pushToUndo = true) {
+        if (pushToUndo && currentBuffer) {
+          undoStack.push(currentBuffer);
+        } else if (!pushToUndo) {
+          undoStack = [];
+        }
+
+        currentBuffer = buffer;
+        trimStartRatio = 0.0;
+        trimEndRatio = 1.0;
+
+        waveEmptyState.classList.add('hidden');
+        updateEditorControlsState();
+        updateTimeLabels();
+        drawWaveform();
+      }
+
+      function updateEditorControlsState() {
+        const hasAudio = Boolean(currentBuffer);
+        btnPlaySelection.disabled = !hasAudio;
+        btnStopPlay.disabled = !hasAudio;
+        btnTrimKeep.disabled = !hasAudio;
+        btnCutMiddle.disabled = !hasAudio;
+        btnExportWav.disabled = !hasAudio;
+        btnUndo.disabled = undoStack.length === 0;
+      }
+
+      function updateTimeLabels() {
+        if (!currentBuffer) {
+          trimStartLabel.textContent = '0.00s';
+          trimEndLabel.textContent = '0.00s';
+          totalDurLabel.textContent = '0.00s';
+          return;
+        }
+        const dur = currentBuffer.duration;
+        trimStartLabel.textContent = `${(dur * trimStartRatio).toFixed(2)}s`;
+        trimEndLabel.textContent = `${(dur * trimEndRatio).toFixed(2)}s`;
+        totalDurLabel.textContent = `${dur.toFixed(2)}s`;
+      }
+
+      function drawWaveform(playheadRatio = null) {
+        const { width, height, dpr } = resizeCanvasToContainer(waveCanvas);
+        const ctx2d = waveCanvas.getContext('2d');
+
+        ctx2d.fillStyle = '#020617';
+        ctx2d.fillRect(0, 0, width, height);
+
+        if (!currentBuffer) return;
+
+        const data = currentBuffer.getChannelData(0);
+        const step = Math.max(1, Math.ceil(data.length / width));
+        const midY = height / 2;
+
+        const startX = trimStartRatio * width;
+        const endX = trimEndRatio * width;
+
+        // Highlight selected region
+        ctx2d.fillStyle = 'rgba(16, 185, 129, 0.12)';
+        ctx2d.fillRect(startX, 0, Math.max(0, endX - startX), height);
+
+        // Center baseline
+        ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+        ctx2d.lineWidth = 1 * dpr;
+        ctx2d.beginPath();
+        ctx2d.moveTo(0, midY);
+        ctx2d.lineTo(width, midY);
+        ctx2d.stroke();
+
+        // Draw Waveform Bars
+        for (let i = 0; i < width; i++) {
+          let min = 1.0;
+          let max = -1.0;
+          const offset = i * step;
+          for (let j = 0; j < step && offset + j < data.length; j++) {
+            const val = data[offset + j];
+            if (val < min) min = val;
+            if (val > max) max = val;
+          }
+          const inSelection = i >= startX && i <= endX;
+          ctx2d.fillStyle = inSelection ? '#10b981' : '#334155';
+          const barTop = midY + min * midY * 0.88;
+          const barHeight = Math.max(2 * dpr, (max - min) * midY * 0.88);
+          ctx2d.fillRect(i, barTop, 1, barHeight);
+        }
+
+        // Draw Trim Start Handle (Green)
+        ctx2d.strokeStyle = '#34d399';
+        ctx2d.lineWidth = 2.5 * dpr;
+        ctx2d.beginPath();
+        ctx2d.moveTo(startX, 0);
+        ctx2d.lineTo(startX, height);
+        ctx2d.stroke();
+
+        ctx2d.fillStyle = '#10b981';
+        ctx2d.beginPath();
+        ctx2d.roundRect(startX, 6 * dpr, 16 * dpr, 20 * dpr, 4 * dpr);
+        ctx2d.fill();
+
+        // Draw Trim End Handle (Amber)
+        ctx2d.strokeStyle = '#fbbf24';
+        ctx2d.lineWidth = 2.5 * dpr;
+        ctx2d.beginPath();
+        ctx2d.moveTo(endX, 0);
+        ctx2d.lineTo(endX, height);
+        ctx2d.stroke();
+
+        ctx2d.fillStyle = '#f59e0b';
+        ctx2d.beginPath();
+        ctx2d.roundRect(Math.max(0, endX - 16 * dpr), height - 26 * dpr, 16 * dpr, 20 * dpr, 4 * dpr);
+        ctx2d.fill();
+
+        // Draw Playhead if playing
+        if (playheadRatio !== null) {
+          const playX = playheadRatio * width;
+          ctx2d.strokeStyle = '#ffffff';
+          ctx2d.lineWidth = 2 * dpr;
+          ctx2d.beginPath();
+          ctx2d.moveTo(playX, 0);
+          ctx2d.lineTo(playX, height);
+          ctx2d.stroke();
+        }
+      }
+
+      // --- Interactive Pointer / Touch Dragging for Trim Handles ---
+      function getPointerRatio(clientX) {
+        const rect = waveCanvas.getBoundingClientRect();
+        const ratio = (clientX - rect.left) / rect.width;
+        return Math.max(0, Math.min(1, ratio));
+      }
+
+      function handlePointerDown(clientX) {
+        if (!currentBuffer) return;
+        const ratio = getPointerRatio(clientX);
+        const distStart = Math.abs(ratio - trimStartRatio);
+        const distEnd = Math.abs(ratio - trimEndRatio);
+        const threshold = 0.045;
+
+        if (distStart <= threshold && distStart <= distEnd) {
+          draggingHandle = 'start';
+        } else if (distEnd <= threshold) {
+          draggingHandle = 'end';
+        } else {
+          // Move closest handle to tapped position for easy mobile editing
+          if (distStart < distEnd) {
+            draggingHandle = 'start';
+            trimStartRatio = Math.min(ratio, trimEndRatio - 0.01);
+          } else {
+            draggingHandle = 'end';
+            trimEndRatio = Math.max(ratio, trimStartRatio + 0.01);
+          }
+          updateTimeLabels();
+          drawWaveform();
+        }
+      }
+
+      function handlePointerMove(clientX) {
+        if (!draggingHandle || !currentBuffer) return;
+        const ratio = getPointerRatio(clientX);
+        const minGap = 0.01;
+
+        if (draggingHandle === 'start') {
+          trimStartRatio = Math.max(0, Math.min(ratio, trimEndRatio - minGap));
+        } else if (draggingHandle === 'end') {
+          trimEndRatio = Math.min(1, Math.max(ratio, trimStartRatio + minGap));
+        }
+        updateTimeLabels();
+        drawWaveform();
+      }
+
+      function handlePointerUp() {
+        draggingHandle = null;
+      }
+
+      waveCanvas.addEventListener('mousedown', (e) => handlePointerDown(e.clientX));
+      window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX));
+      window.addEventListener('mouseup', handlePointerUp);
+
+      waveCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          handlePointerDown(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (draggingHandle && e.touches.length > 0) {
+          handlePointerMove(e.touches[0].clientX);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', handlePointerUp);
+
+      // --- Trim & Cut Editing Functions ---
+      function trimKeepSelected() {
+        if (!currentBuffer) return;
+        if (isPlaying) stopPlayback();
+
+        const ctx = getAudioContext();
+        const sampleRate = currentBuffer.sampleRate;
+        const totalSamples = currentBuffer.length;
+        const startSample = Math.floor(trimStartRatio * totalSamples);
+        const endSample = Math.floor(trimEndRatio * totalSamples);
+        const newLength = endSample - startSample;
+
+        if (newLength <= sampleRate * 0.05) {
+          showToast('Trim selection bahut chota hai.', 'error');
+          return;
+        }
+
+        const newBuffer = ctx.createBuffer(currentBuffer.numberOfChannels, newLength, sampleRate);
+        for (let ch = 0; ch < currentBuffer.numberOfChannels; ch++) {
+          const oldData = currentBuffer.getChannelData(ch);
+          const newData = newBuffer.getChannelData(ch);
+          newData.set(oldData.subarray(startSample, endSample));
+        }
+
+        loadNewAudioBuffer(newBuffer, true);
+        showToast('Audio trim ho gaya! Sirf selected hissa rakha gaya hai.', 'success');
+      }
+
+      function cutSelectedMiddle() {
+        if (!currentBuffer) return;
+        if (isPlaying) stopPlayback();
+
+        const ctx = getAudioContext();
+        const sampleRate = currentBuffer.sampleRate;
+        const totalSamples = currentBuffer.length;
+        const startSample = Math.floor(trimStartRatio * totalSamples);
+        const endSample = Math.floor(trimEndRatio * totalSamples);
+
+        const part1Len = startSample;
+        const part2Len = totalSamples - endSample;
+        const newLength = part1Len + part2Len;
+
+        if (newLength <= sampleRate * 0.05) {
+          showToast('Poori recording delete nahi ki ja sakti. Kam hissa select karein.', 'error');
+          return;
+        }
+
+        const newBuffer = ctx.createBuffer(currentBuffer.numberOfChannels, newLength, sampleRate);
+        for (let ch = 0; ch < currentBuffer.numberOfChannels; ch++) {
+          const oldData = currentBuffer.getChannelData(ch);
+          const newData = newBuffer.getChannelData(ch);
+          if (part1Len > 0) {
+            newData.set(oldData.subarray(0, startSample), 0);
+          }
+          if (part2Len > 0) {
+            newData.set(oldData.subarray(endSample, totalSamples), part1Len);
+          }
+        }
+
+        loadNewAudioBuffer(newBuffer, true);
+        showToast('Selected beech ka hissa delete kar diya gaya.', 'success');
+      }
+
+      function undoEdit() {
+        if (undoStack.length === 0) return;
+        if (isPlaying) stopPlayback();
+
+        currentBuffer = undoStack.pop();
+        trimStartRatio = 0.0;
+        trimEndRatio = 1.0;
+        updateEditorControlsState();
+        updateTimeLabels();
+        drawWaveform();
+        showToast('Pichli tabdeeli wapas (Undo) kar di gayi.', 'info');
+      }
+
+      btnTrimKeep.addEventListener('click', trimKeepSelected);
+      btnCutMiddle.addEventListener('click', cutSelectedMiddle);
+      btnUndo.addEventListener('click', undoEdit);
+
+      // --- Real-Time Preview Playback ---
+      function startPlayback() {
+        if (!currentBuffer) return;
+        if (isPlaying) stopPlayback();
+
+        const ctx = getAudioContext();
+        const totalDur = currentBuffer.duration;
+        playOffsetSec = trimStartRatio * totalDur;
+        playDurationSec = Math.max(0.05, (trimEndRatio - trimStartRatio) * totalDur);
+
+        playSourceNode = ctx.createBufferSource();
+        playSourceNode.buffer = currentBuffer;
+
+        liveEffectNodes = buildEffectGraph(ctx, playSourceNode, ctx.destination);
+
+        playStartTimeCtx = ctx.currentTime;
+        playSourceNode.start(0, playOffsetSec, playDurationSec);
+        isPlaying = true;
+        playBtnText.textContent = 'Playing...';
+        setStatus(`Playing (${PRESETS[activePresetKey].name})`, 'bg-emerald-400 animate-pulse');
+
+        playSourceNode.onended = () => {
+          if (isPlaying) {
+            stopPlayback();
+          }
+        };
+
+        function animatePlayhead() {
+          if (!isPlaying) return;
+          const elapsed = ctx.currentTime - playStartTimeCtx;
+          const currentPosSec = playOffsetSec + elapsed;
+          const currentRatio = Math.min(trimEndRatio, currentPosSec / totalDur);
+          drawWaveform(currentRatio);
+
+          if (elapsed < playDurationSec) {
+            playAnimId = requestAnimationFrame(animatePlayhead);
+          }
+        }
+        animatePlayhead();
+      }
+
+      function stopPlayback() {
+        isPlaying = false;
+        cancelAnimationFrame(playAnimId);
+        if (playSourceNode) {
+          try {
+            playSourceNode.stop();
+            playSourceNode.disconnect();
+          } catch (_) {}
+          playSourceNode = null;
+        }
+        liveEffectNodes = null;
+        playBtnText.textContent = 'Play with Echo';
+        setStatus('Ready', 'bg-emerald-400');
+        drawWaveform();
+      }
+
+      btnPlaySelection.addEventListener('click', startPlayback);
+      btnStopPlay.addEventListener('click', stopPlayback);
+
+      // --- Offline Rendering & WAV Export (With Echo Tail) ---
+      async function exportProcessedWav() {
+        if (!currentBuffer) return;
+        try {
+          if (isPlaying) stopPlayback();
+          setStatus('WAV file render ho rahi hai...', 'bg-amber-400 animate-pulse');
+          btnExportWav.disabled = true;
+
+          const sampleRate = currentBuffer.sampleRate;
+          const totalDur = currentBuffer.duration;
+          const startSec = trimStartRatio * totalDur;
+          const selDur = Math.max(0.05, (trimEndRatio - trimStartRatio) * totalDur);
+
+          // Add extra tail (2.5 seconds) so echo and reverb decay naturally at the end
+          const tailSec = activePresetKey === 'dry' ? 0.1 : 2.5;
+          const renderLength = Math.ceil((selDur + tailSec) * sampleRate);
+
+          const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+          const offlineCtx = new OfflineCtx(2, renderLength, sampleRate);
+
+          const offlineSource = offlineCtx.createBufferSource();
+          offlineSource.buffer = currentBuffer;
+
+          buildEffectGraph(offlineCtx, offlineSource, offlineCtx.destination);
+          offlineSource.start(0, startSec, selDur);
+
+          const renderedBuffer = await offlineCtx.startRendering();
+          const wavBlob = audioBufferToWavBlob(renderedBuffer);
+
+          const url = URL.createObjectURL(wavBlob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `Naat_Kalam_${activePresetKey}_${Date.now()}.wav`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+          showToast('WAV file echo ke saath download ho gayi!', 'success');
+          setStatus('Export Complete', 'bg-emerald-400');
+        } catch (err) {
+          showToast('Export karne mein masla aaya: ' + err.message, 'error');
+          setStatus('Export Error', 'bg-rose-500');
+        } finally {
+          btnExportWav.disabled = false;
+        }
+      }
+
+      // Convert Stereo AudioBuffer to 16-bit PCM WAV Blob
+      function audioBufferToWavBlob(buffer) {
+        const numChannels = buffer.numberOfChannels;
+        const sampleRate = buffer.sampleRate;
+        const format = 1; // PCM
+        const bitDepth = 16;
+
+        const samples = buffer.length;
+        const blockAlign = numChannels * (bitDepth / 8);
+        const byteRate = sampleRate * blockAlign;
+        const dataSize = samples * blockAlign;
+        const bufferSize = 44 + dataSize;
+
+        const arrayBuffer = new ArrayBuffer(bufferSize);
+        const view = new DataView(arrayBuffer);
+
+        function writeString(offset, str) {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        writeString(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeString(8, 'WAVE');
+        writeString(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, format, true);
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitDepth, true);
+        writeString(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let ch = 0; ch < numChannels; ch++) {
+          channels.push(buffer.getChannelData(ch));
+        }
+
+        let offset = 44;
+        for (let i = 0; i < samples; i++) {
+          for (let ch = 0; ch < numChannels; ch++) {
+            let sample = Math.max(-1, Math.min(1, channels[ch][i]));
+            sample = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+            view.setInt16(offset, sample, true);
+            offset += 2;
+          }
+        }
+
+        return new Blob([arrayBuffer], { type: 'audio/wav' });
+      }
+
+      btnExportWav.addEventListener('click', exportProcessedWav);
+
+      // --- Responsive Resize Handling ---
+      window.addEventListener('resize', () => {
+        resizeCanvasToContainer(liveCanvas);
+        drawWaveform();
+      });
+
+      // Initialize default preset and canvas sizes on load
+      window.addEventListener('load', () => {
+        resizeCanvasToContainer(liveCanvas);
+        applyPreset('mehfil');
+        drawWaveform();
+      });
+    })();
+  </script>
+</body>
+</html>
+```
