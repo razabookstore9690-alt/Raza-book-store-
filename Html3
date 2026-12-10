@@ -1,3 +1,1281 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Online Echo & Naat Recording Studio</title>
+  <style>
+    :root {
+      --bg: #07070d;
+      --card: #0e101a;
+      --card-border: #252b45;
+      --accent: #38bdf8;
+      --accent-purple: #8b5cf6;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      overflow-y: auto;
+      touch-action: pan-y; /* Smooth vertical page scrolling */
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 40px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.08);
+    }
+
+    .top-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button, select {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 11px 12px;
+      border: 1px solid var(--card-border);
+      background: #141829;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    .btn-primary.active {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .btn-purple {
+      border-color: var(--accent-purple);
+      box-shadow: inset 0 0 12px rgba(139, 92, 246, 0.25);
+    }
+
+    .btn-purple.active {
+      background: rgba(139, 92, 246, 0.28);
+      border-color: #a78bfa;
+      color: #fff;
+    }
+
+    .meter-wrap {
+      margin-top: 10px;
+      height: 8px;
+      background: #161b2e;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .meter-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #8b5cf6);
+      transition: width 0.05s linear;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    select {
+      width: 100%;
+      border-color: #334155;
+      outline: none;
+    }
+
+    /* Noise Gate / Anti-Hiss Toggle Bar */
+    .filter-bar {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: #111524;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .filter-bar input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    /* Knobs Grid */
+    .knobs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 12px;
+      margin-top: 16px;
+      padding: 6px 0;
+    }
+
+    .knob-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+    }
+
+    .knob-dial {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2a324d, #0d101b 72%);
+      border: 2px solid #2d3759;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.12);
+      position: relative;
+      cursor: grab;
+      /* CRITICAL FIX: Prevents page scroll ONLY when touching directly on the knob dial,
+         while outside the knob dial normal page scrolling works without moving knobs */
+      touch-action: none;
+    }
+
+    .knob-dial.dragging {
+      border-color: var(--accent);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+      cursor: grabbing;
+    }
+
+    .knob-pointer {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 3px;
+      height: 24px;
+      margin-left: -1.5px;
+      background: var(--accent);
+      border-radius: 3px;
+      transform-origin: 50% 29px;
+      box-shadow: 0 0 8px var(--accent);
+      pointer-events: none;
+    }
+
+    .knob-title {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .knob-val {
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .bottom-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .bottom-actions button {
+      border-radius: 999px;
+      padding: 10px 8px;
+      font-size: 0.84rem;
+    }
+
+    .btn-echo.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+    }
+
+    /* Recorder & Editor Section */
+    .rec-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .rec-header h2 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .rec-timer {
+      font-family: monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .rec-buttons {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .upload-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .upload-label {
+      flex: 1;
+      text-align: center;
+      padding: 9px;
+      border-radius: 10px;
+      border: 1px dashed #3b466e;
+      font-size: 0.82rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    /* Audio Editor Box */
+    .editor-box {
+      margin-top: 14px;
+      padding: 12px;
+      background: #0a0c14;
+      border: 1px solid #232a45;
+      border-radius: 14px;
+      display: none;
+    }
+
+    .editor-box.visible {
+      display: block;
+    }
+
+    .editor-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .wave-container {
+      position: relative;
+      width: 100%;
+      height: 92px;
+      background: #111526;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #273052;
+      touch-action: none;
+    }
+
+    canvas#waveCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .trim-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-top: 6px;
+    }
+
+    .edit-tools {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .edit-tools button {
+      padding: 8px 6px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
+
+    .play-export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-play-edit {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--success);
+      color: #6ee7b7;
+    }
+
+    .btn-download {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+
+    .hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div>
+      <h1>Online Echo Studio</h1>
+      <p class="subtitle" id="statusText">Plug in headphones, then start the microphone.</p>
+    </div>
+
+    <!-- Main Effect & Live Mic Panel -->
+    <div class="panel">
+      <div class="top-buttons">
+        <button id="micBtn" class="btn-primary">Start microphone</button>
+        <button id="hpBtn" class="btn-purple">Headphones: off</button>
+      </div>
+
+      <div class="meter-wrap">
+        <div id="meterBar" class="meter-bar"></div>
+      </div>
+
+      <div class="controls-row">
+        <div>
+          <label class="field-label" for="presetSelect">Preset</label>
+          <select id="presetSelect">
+            <option value="mehfil">Mehfil / Stage Echo</option>
+            <option value="studio">Studio Kalam Reverb</option>
+            <option value="digital" selected>Digital Echo</option>
+            <option value="deep">Deep Naat Hall</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="modeSelect">Delay mode</label>
+          <select id="modeSelect">
+            <option value="digital" selected>Digital</option>
+            <option value="tape">Warm Tape</option>
+            <option value="pingpong">Stereo Wide</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <span>Anti-Hiss & Feedback Filter (Sur-sur band)</span>
+        <input type="checkbox" id="noiseFilterCheck" checked />
+      </div>
+
+      <!-- Knobs -->
+      <div class="knobs-grid" id="knobsGrid"></div>
+
+      <div class="bottom-actions">
+        <button id="echoToggleBtn" class="btn-echo active">Echo on</button>
+        <button id="tapTempoBtn">Tap tempo</button>
+        <button id="resetBtn">Reset knobs</button>
+      </div>
+    </div>
+
+    <!-- Recorder & Audio Editor Panel -->
+    <div class="panel">
+      <div class="rec-header">
+        <h2>Recorder & Editor</h2>
+        <span class="rec-timer" id="recTimer">00:00</span>
+      </div>
+
+      <div class="rec-buttons">
+        <button id="recStartBtn" class="btn-primary">Start recording</button>
+        <button id="recPauseBtn" disabled>Pause</button>
+        <button id="recStopBtn" disabled>Stop</button>
+      </div>
+
+      <div class="upload-row">
+        <label class="upload-label" for="audioFileInput">
+          + Upload audio file to edit & add echo
+        </label>
+        <input type="file" id="audioFileInput" accept="audio/*" style="display:none" />
+      </div>
+
+      <!-- Interactive Audio Editor -->
+      <div class="editor-box" id="editorBox">
+        <div class="editor-meta">
+          <span id="clipName">Recording_01</span>
+          <span id="clipDuration">00:00.0</span>
+        </div>
+
+        <div class="wave-container" id="waveContainer">
+          <canvas id="waveCanvas"></canvas>
+        </div>
+
+        <div class="trim-info">
+          <span>Start: <strong id="selStartText">0.00s</strong></span>
+          <span>End: <strong id="selEndText">0.00s</strong></span>
+        </div>
+
+        <div class="edit-tools">
+          <button id="trimBtn">Trim (Keep)</button>
+          <button id="cutBtn">Cut (Remove)</button>
+          <button id="normBtn">Normalize Vol</button>
+          <button id="fadeInBtn">Fade In</button>
+          <button id="fadeOutBtn">Fade Out</button>
+          <button id="undoBtn" disabled>Undo</button>
+        </div>
+
+        <div class="play-export-row">
+          <button id="playEditedBtn" class="btn-play-edit">▶ Play with Echo</button>
+          <button id="downloadWavBtn" class="btn-download">⬇ Download WAV</button>
+        </div>
+
+        <p class="hint">
+          Waveform par <b>Green (Start)</b> aur <b>Orange (End)</b> lines ko drag karke hissa select karein, phir Trim ya Cut dabayein. Download mein aapka lagaya hua Echo/Reverb save hoga.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- STATE & PARAMETERS ----------
+    const knobConfigs = [
+      { id: 'delay', label: 'Delay time', min: 40, max: 900, val: 220, unit: ' ms', step: 1 },
+      { id: 'feedback', label: 'Feedback', min: 0, max: 78, val: 32, unit: '%', step: 1 },
+      { id: 'repeats', label: 'Repeats', min: 1, max: 10, val: 5, unit: '', step: 1 },
+      { id: 'effectLevel', label: 'Effect level', min: 0, max: 120, val: 65, unit: '%', step: 1 },
+      { id: 'mix', label: 'Wet/dry mix', min: 0, max: 100, val: 42, unit: '%', step: 1 },
+      { id: 'width', label: 'Stereo width', min: 0, max: 100, val: 80, unit: '%', step: 1 },
+      { id: 'reverb', label: 'Reverb', min: 0, max: 100, val: 48, unit: '%', step: 1 },
+      { id: 'volume', label: 'Volume', min: 0, max: 130, val: 100, unit: '%', step: 1 }
+    ];
+
+    const state = {
+      micActive: false,
+      headphonesOn: false,
+      echoOn: true,
+      noiseFilter: true,
+      mode: 'digital',
+      params: {}
+    };
+    knobConfigs.forEach(k => state.params[k.id] = k.val);
+
+    // ---------- BUILD KNOBS WITH TOUCH-SAFE SCROLL LOCK ----------
+    const knobsGrid = document.getElementById('knobsGrid');
+    const knobElements = {};
+
+    function valueToAngle(cfg, val) {
+      const ratio = (val - cfg.min) / (cfg.max - cfg.min);
+      return -135 + ratio * 270;
+    }
+
+    function updateKnobUI(id) {
+      const cfg = knobConfigs.find(k => k.id === id);
+      const val = state.params[id];
+      const el = knobElements[id];
+      if (!el) return;
+      el.pointer.style.transform = `rotate(${valueToAngle(cfg, val)}deg)`;
+      el.valText.textContent = `${Math.round(val)}${cfg.unit}`;
+    }
+
+    knobConfigs.forEach(cfg => {
+      const item = document.createElement('div');
+      item.className = 'knob-item';
+
+      const dial = document.createElement('div');
+      dial.className = 'knob-dial';
+      dial.setAttribute('role', 'slider');
+      dial.setAttribute('aria-label', cfg.label);
+
+      const pointer = document.createElement('div');
+      pointer.className = 'knob-pointer';
+      dial.appendChild(pointer);
+
+      const title = document.createElement('div');
+      title.className = 'knob-title';
+      title.textContent = cfg.label;
+
+      const valText = document.createElement('div');
+      valText.className = 'knob-val';
+      valText.textContent = `${cfg.val}${cfg.unit}`;
+
+      item.appendChild(dial);
+      item.appendChild(title);
+      item.appendChild(valText);
+      knobsGrid.appendChild(item);
+
+      knobElements[cfg.id] = { dial, pointer, valText };
+      updateKnobUI(cfg.id);
+
+      // Strict pointer capture ONLY when user directly touches inside the circular dial
+      let isDragging = false;
+      let startY = 0;
+      let startVal = cfg.val;
+
+      dial.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        isDragging = true;
+        startY = e.clientY;
+        startVal = state.params[cfg.id];
+        dial.classList.add('dragging');
+        dial.setPointerCapture(e.pointerId);
+      });
+
+      dial.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const dy = startY - e.clientY;
+        const range = cfg.max - cfg.min;
+        const sensitivity = 160; // pixels for full sweep
+        let next = startVal + (dy / sensitivity) * range;
+        next = Math.max(cfg.min, Math.min(cfg.max, Math.round(next / cfg.step) * cfg.step));
+        state.params[cfg.id] = next;
+        updateKnobUI(cfg.id);
+        applyLiveAudioParams();
+      });
+
+      const stopDrag = (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        dial.classList.remove('dragging');
+        if (dial.hasPointerCapture(e.pointerId)) {
+          dial.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      dial.addEventListener('pointerup', stopDrag);
+      dial.addEventListener('pointercancel', stopDrag);
+    });
+
+    // ---------- PRESETS ----------
+    const presets = {
+      mehfil: { delay: 175, feedback: 30, repeats: 4, effectLevel: 62, mix: 38, width: 70, reverb: 42, volume: 100 },
+      studio: { delay: 245, feedback: 24, repeats: 4, effectLevel: 68, mix: 45, width: 92, reverb: 72, volume: 105 },
+      digital: { delay: 320, feedback: 38, repeats: 6, effectLevel: 70, mix: 45, width: 85, reverb: 50, volume: 100 },
+      deep: { delay: 410, feedback: 44, repeats: 7, effectLevel: 80, mix: 55, width: 100, reverb: 82, volume: 105 }
+    };
+
+    document.getElementById('presetSelect').addEventListener('change', (e) => {
+      const p = presets[e.target.value];
+      if (!p) return;
+      Object.keys(p).forEach(k => {
+        state.params[k] = p[k];
+        updateKnobUI(k);
+      });
+      applyLiveAudioParams();
+    });
+
+    document.getElementById('modeSelect').addEventListener('change', (e) => {
+      state.mode = e.target.value;
+      applyLiveAudioParams();
+    });
+
+    document.getElementById('noiseFilterCheck').addEventListener('change', (e) => {
+      state.noiseFilter = e.target.checked;
+      applyLiveAudioParams();
+    });
+
+    document.getElementById('echoToggleBtn').addEventListener('click', (e) => {
+      state.echoOn = !state.echoOn;
+      e.target.textContent = state.echoOn ? 'Echo on' : 'Echo off';
+      e.target.classList.toggle('active', state.echoOn);
+      applyLiveAudioParams();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      knobConfigs.forEach(k => {
+        state.params[k.id] = k.val;
+        updateKnobUI(k.id);
+      });
+      applyLiveAudioParams();
+    });
+
+    let lastTap = 0;
+    document.getElementById('tapTempoBtn').addEventListener('click', () => {
+      const now = performance.now();
+      if (lastTap > 0) {
+        const diff = Math.round(now - lastTap);
+        if (diff >= 60 && diff <= 900) {
+          state.params.delay = diff;
+          updateKnobUI('delay');
+          applyLiveAudioParams();
+        }
+      }
+      lastTap = now;
+    });
+
+    // ---------- WEB AUDIO ENGINE (ANTI-HISS & LIVE + OFFLINE) ----------
+    let audioCtx = null;
+    let micStream = null;
+    let liveNodes = null;
+    let meterAnimId = null;
+
+    function createImpulseResponse(ctx, duration = 2.0, decay = 2.4) {
+      const rate = ctx.sampleRate;
+      const length = Math.floor(rate * duration);
+      const impulse = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          // Smooth exponential decay with slight high-frequency damping
+          const env = Math.pow(1 - i / length, decay);
+          data[i] = (Math.random() * 2 - 1) * env * 0.45;
+        }
+      }
+      return impulse;
+    }
+
+    function buildEffectGraph(ctx, sourceNode, destinationNode) {
+      // 1. Clean-up filters to kill mic hiss ("sur-sur") and low-end rumble
+      const hpFilter = ctx.createBiquadFilter();
+      hpFilter.type = 'highpass';
+      hpFilter.frequency.value = state.noiseFilter ? 95 : 20;
+
+      const lpFilter = ctx.createBiquadFilter();
+      lpFilter.type = 'lowpass';
+      lpFilter.frequency.value = state.noiseFilter ? 6800 : 18000;
+
+      // Gentle dynamics compressor to prevent clipping/screeching
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -18;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.15;
+
+      sourceNode.connect(hpFilter);
+      hpFilter.connect(lpFilter);
+      lpFilter.connect(compressor);
+
+      // Dry & Wet paths
+      const dryGain = ctx.createGain();
+      const wetGain = ctx.createGain();
+      const masterGain = ctx.createGain();
+
+      // Delay loop with tone filter (prevents high-pitched feedback ring)
+      const delayNode = ctx.createDelay(2.0);
+      const feedbackGain = ctx.createGain();
+      const feedbackTone = ctx.createBiquadFilter();
+      feedbackTone.type = 'lowpass';
+      feedbackTone.frequency.value = state.mode === 'tape' ? 2400 : 4200;
+
+      // Reverb convolver
+      const convolver = ctx.createConvolver();
+      convolver.buffer = createImpulseResponse(ctx, 2.1, 2.5);
+      const reverbGain = ctx.createGain();
+
+      // Stereo splitter/merger for width
+      const splitter = ctx.createChannelSplitter(2);
+      const merger = ctx.createChannelMerger(2);
+      const rightDelay = ctx.createDelay(0.1);
+      rightDelay.delayTime.value = 0.014;
+
+      // Routing
+      compressor.connect(dryGain);
+      dryGain.connect(masterGain);
+
+      // Echo chain
+      compressor.connect(delayNode);
+      delayNode.connect(feedbackTone);
+      feedbackTone.connect(feedbackGain);
+      feedbackGain.connect(delayNode);
+      feedbackTone.connect(wetGain);
+
+      // Reverb chain
+      compressor.connect(convolver);
+      convolver.connect(reverbGain);
+      reverbGain.connect(wetGain);
+
+      wetGain.connect(splitter);
+      splitter.connect(merger, 0, 0);
+      splitter.connect(rightDelay, 0);
+      rightDelay.connect(merger, 0, 1);
+      merger.connect(masterGain);
+
+      masterGain.connect(destinationNode);
+
+      const nodes = {
+        hpFilter, lpFilter, dryGain, wetGain, masterGain,
+        delayNode, feedbackGain, feedbackTone, reverbGain, rightDelay
+      };
+      updateGraphParameters(nodes);
+      return nodes;
+    }
+
+    function updateGraphParameters(nodes) {
+      if (!nodes) return;
+      const p = state.params;
+      const active = state.echoOn;
+
+      nodes.hpFilter.frequency.value = state.noiseFilter ? 95 : 20;
+      nodes.lpFilter.frequency.value = state.noiseFilter ? 6800 : 18000;
+
+      nodes.delayNode.delayTime.value = p.delay / 1000;
+      // Safe feedback cap so it never self-oscillates into a whistle
+      const safeFb = active ? Math.min(0.76, (p.feedback / 100) * (0.65 + (p.repeats / 30))) : 0;
+      nodes.feedbackGain.gain.value = safeFb;
+
+      nodes.feedbackTone.frequency.value = state.mode === 'tape' ? 2300 : 4200;
+      nodes.rightDelay.delayTime.value = (p.width / 100) * (state.mode === 'pingpong' ? 0.032 : 0.015);
+
+      const mix = active ? (p.mix / 100) : 0;
+      const eff = active ? (p.effectLevel / 100) : 0;
+      nodes.dryGain.gain.value = 1 - mix * 0.35;
+      nodes.wetGain.gain.value = mix * eff * 1.15;
+      nodes.reverbGain.gain.value = active ? (p.reverb / 100) * 0.85 : 0;
+      nodes.masterGain.gain.value = p.volume / 100;
+    }
+
+    function applyLiveAudioParams() {
+      if (!liveNodes) return;
+      updateGraphParameters(liveNodes);
+      // Monitor gain controlled strictly by Headphones toggle
+      liveNodes.monitorGain.gain.value = state.headphonesOn ? 0.95 : 0.0;
+    }
+
+    // ---------- MICROPHONE & HEADPHONE CONTROLS ----------
+    const micBtn = document.getElementById('micBtn');
+    const hpBtn = document.getElementById('hpBtn');
+    const statusText = document.getElementById('statusText');
+    const meterBar = document.getElementById('meterBar');
+
+    hpBtn.addEventListener('click', () => {
+      state.headphonesOn = !state.headphonesOn;
+      hpBtn.textContent = state.headphonesOn ? 'Headphones: on' : 'Headphones: off';
+      hpBtn.classList.toggle('active', state.headphonesOn);
+      applyLiveAudioParams();
+      if (state.headphonesOn && !state.micActive) {
+        statusText.textContent = 'Headphones ready. Now tap "Start microphone".';
+      }
+    });
+
+    micBtn.addEventListener('click', async () => {
+      if (state.micActive) {
+        stopMicrophone();
+        return;
+      }
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          await audioCtx.resume();
+        }
+
+        // Hardware echoCancellation + noiseSuppression stops phone speaker-mic feedback screech
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false
+          }
+        });
+
+        const src = audioCtx.createMediaStreamSource(micStream);
+        const monitorGain = audioCtx.createGain();
+        monitorGain.gain.value = state.headphonesOn ? 0.95 : 0.0;
+
+        // Stream destination for clean echo recording
+        const recDest = audioCtx.createMediaStreamDestination();
+
+        const graph = buildEffectGraph(audioCtx, src, monitorGain);
+        monitorGain.connect(audioCtx.destination);
+        graph.masterGain.connect(recDest);
+
+        // Input level meter
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+
+        liveNodes = { ...graph, monitorGain, recDest, analyser };
+        state.micActive = true;
+        micBtn.textContent = 'Stop microphone';
+        micBtn.classList.add('active');
+        statusText.textContent = state.headphonesOn
+          ? 'Microphone & Headphones live with Anti-Hiss filter.'
+          : 'Microphone live. Turn Headphones ON to hear echo.';
+
+        const dataArr = new Uint8Array(analyser.frequencyBinCount);
+        const drawMeter = () => {
+          if (!state.micActive) return;
+          analyser.getByteFrequencyData(dataArr);
+          let sum = 0;
+          for (let i = 0; i < dataArr.length; i++) sum += dataArr[i];
+          const avg = sum / dataArr.length;
+          meterBar.style.width = `${Math.min(100, avg * 1.8)}%`;
+          meterAnimId = requestAnimationFrame(drawMeter);
+        };
+        drawMeter();
+      } catch (err) {
+        alert('Microphone access nahi mila. Browser settings mein Mic permission allow karein.');
+      }
+    });
+
+    function stopMicrophone() {
+      if (isRecording) stopRecording();
+      state.micActive = false;
+      if (meterAnimId) cancelAnimationFrame(meterAnimId);
+      meterBar.style.width = '0%';
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      liveNodes = null;
+      micBtn.textContent = 'Start microphone';
+      micBtn.classList.remove('active');
+      statusText.textContent = 'Microphone stopped.';
+    }
+
+    // ---------- RECORDER (CAPTURES RAW MIC SO ECHO CAN BE EDITED & RE-ADJUSTED) ----------
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let recSeconds = 0;
+    let recTimerInterval = null;
+
+    const recStartBtn = document.getElementById('recStartBtn');
+    const recPauseBtn = document.getElementById('recPauseBtn');
+    const recStopBtn = document.getElementById('recStopBtn');
+    const recTimer = document.getElementById('recTimer');
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(Math.floor(sec % 60)).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    recStartBtn.addEventListener('click', async () => {
+      if (!state.micActive) {
+        await micBtn.click();
+        if (!state.micActive) return;
+      }
+      recordedChunks = [];
+      // Record clean mic stream so user can trim/cut and change echo anytime
+      mediaRecorder = new MediaRecorder(micStream);
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) recordedChunks.push(e.data);
+      };
+      mediaRecorder.onstop = async () => {
+        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+        await loadAudioBlobIntoEditor(blob, 'Naat_Recording');
+      };
+
+      mediaRecorder.start();
+      isRecording = true;
+      recSeconds = 0;
+      recTimer.textContent = '00:00';
+      recStartBtn.disabled = true;
+      recPauseBtn.disabled = false;
+      recStopBtn.disabled = false;
+
+      recTimerInterval = setInterval(() => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          recSeconds++;
+          recTimer.textContent = formatTime(recSeconds);
+        }
+      }, 1000);
+    });
+
+    recPauseBtn.addEventListener('click', () => {
+      if (!mediaRecorder) return;
+      if (mediaRecorder.state === 'recording') {
+        mediaRecorder.pause();
+        recPauseBtn.textContent = 'Resume';
+      } else if (mediaRecorder.state === 'paused') {
+        mediaRecorder.resume();
+        recPauseBtn.textContent = 'Pause';
+      }
+    });
+
+    function stopRecording() {
+      if (!mediaRecorder) return;
+      mediaRecorder.stop();
+      isRecording = false;
+      clearInterval(recTimerInterval);
+      recStartBtn.disabled = false;
+      recPauseBtn.disabled = true;
+      recPauseBtn.textContent = 'Pause';
+      recStopBtn.disabled = true;
+    }
+
+    recStopBtn.addEventListener('click', stopRecording);
+
+    // Upload external audio file for editing
+    document.getElementById('audioFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      await loadAudioBlobIntoEditor(file, file.name.replace(/\.[^/.]+$/, ''));
+    });
+
+    // ---------- WAVEFORM AUDIO EDITOR (TRIM, CUT, FADE, NORMALIZE, UNDO, EXPORT) ----------
+    let currentBuffer = null;
+    let undoStack = [];
+    let selStart = 0; // 0 to 1
+    let selEnd = 1;   // 0 to 1
+    let activePreviewSource = null;
+
+    const editorBox = document.getElementById('editorBox');
+    const waveContainer = document.getElementById('waveContainer');
+    const waveCanvas = document.getElementById('waveCanvas');
+    const wCtx = waveCanvas.getContext('2d');
+
+    async function loadAudioBlobIntoEditor(blob, name) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const arrayBuf = await blob.arrayBuffer();
+      currentBuffer = await audioCtx.decodeAudioData(arrayBuf);
+      undoStack = [];
+      selStart = 0;
+      selEnd = 1;
+      document.getElementById('clipName').textContent = name;
+      document.getElementById('undoBtn').disabled = true;
+      editorBox.classList.add('visible');
+      renderWaveform();
+    }
+
+    function renderWaveform() {
+      if (!currentBuffer) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = waveContainer.getBoundingClientRect();
+      waveCanvas.width = rect.width * dpr;
+      waveCanvas.height = rect.height * dpr;
+      wCtx.scale(dpr, dpr);
+
+      const width = rect.width;
+      const height = rect.height;
+      const data = currentBuffer.getChannelData(0);
+      const step = Math.ceil(data.length / width);
+      const amp = height / 2;
+
+      wCtx.clearRect(0, 0, width, height);
+
+      // Highlight selected region
+      const x1 = selStart * width;
+      const x2 = selEnd * width;
+      wCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      wCtx.fillRect(x1, 0, x2 - x1, height);
+
+      // Draw waveform bars
+      for (let i = 0; i < width; i++) {
+        let min = 1.0, max = -1.0;
+        for (let j = 0; j < step; j++) {
+          const datum = data[i * step + j];
+          if (datum < min) min = datum;
+          if (datum > max) max = datum;
+        }
+        const inSel = i >= x1 && i <= x2;
+        wCtx.fillStyle = inSel ? '#38bdf8' : '#475569';
+        wCtx.fillRect(i, (1 + min) * amp, 1.5, Math.max(1, (max - min) * amp));
+      }
+
+      // Draw Start Handle (Green) & End Handle (Orange)
+      wCtx.fillStyle = '#10b981';
+      wCtx.fillRect(x1 - 2, 0, 4, height);
+      wCtx.beginPath();
+      wCtx.arc(x1, 12, 7, 0, Math.PI * 2);
+      wCtx.fill();
+
+      wCtx.fillStyle = '#f59e0b';
+      wCtx.fillRect(x2 - 2, 0, 4, height);
+      wCtx.beginPath();
+      wCtx.arc(x2, height - 12, 7, 0, Math.PI * 2);
+      wCtx.fill();
+
+      const dur = currentBuffer.duration;
+      document.getElementById('clipDuration').textContent = `${dur.toFixed(2)}s`;
+      document.getElementById('selStartText').textContent = `${(selStart * dur).toFixed(2)}s`;
+      document.getElementById('selEndText').textContent = `${(selEnd * dur).toFixed(2)}s`;
+    }
+
+    // Drag start/end handles on waveform
+    let draggingHandle = null;
+    waveContainer.addEventListener('pointerdown', (e) => {
+      if (!currentBuffer) return;
+      const rect = waveContainer.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      draggingHandle = Math.abs(ratio - selStart) < Math.abs(ratio - selEnd) ? 'start' : 'end';
+      waveContainer.setPointerCapture(e.pointerId);
+    });
+
+    waveContainer.addEventListener('pointermove', (e) => {
+      if (!draggingHandle || !currentBuffer) return;
+      const rect = waveContainer.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      if (draggingHandle === 'start') {
+        selStart = Math.min(ratio, selEnd - 0.02);
+      } else {
+        selEnd = Math.max(ratio, selStart + 0.02);
+      }
+      renderWaveform();
+    });
+
+    waveContainer.addEventListener('pointerup', (e) => {
+      draggingHandle = null;
+      if (waveContainer.hasPointerCapture(e.pointerId)) {
+        waveContainer.releasePointerCapture(e.pointerId);
+      }
+    });
+
+    function saveUndo() {
+      if (!currentBuffer) return;
+      undoStack.push(currentBuffer);
+      document.getElementById('undoBtn').disabled = false;
+    }
+
+    // TRIM: Keep only selected region
+    document.getElementById('trimBtn').addEventListener('click', () => {
+      if (!currentBuffer) return;
+      saveUndo();
+      const sr = currentBuffer.sampleRate;
+      const startSample = Math.floor(selStart * currentBuffer.length);
+      const endSample = Math.floor(selEnd * currentBuffer.length);
+      const newLen = Math.max(1, endSample - startSample);
+      const nextBuf = audioCtx.createBuffer(currentBuffer.numberOfChannels, newLen, sr);
+
+      for (let ch = 0; ch < currentBuffer.numberOfChannels; ch++) {
+        const oldData = currentBuffer.getChannelData(ch);
+        const newData = nextBuf.getChannelData(ch);
+        for (let i = 0; i < newLen; i++) {
+          newData[i] = oldData[startSample + i];
+        }
+      }
+      currentBuffer = nextBuf;
+      selStart = 0;
+      selEnd = 1;
+      renderWaveform();
+    });
+
+    // CUT: Remove selected middle/part
+    document.getElementById('cutBtn').addEventListener('click', () => {
+      if (!currentBuffer) return;
+      const startSample = Math.floor(selStart * currentBuffer.length);
+      const endSample = Math.floor(selEnd * currentBuffer.length);
+      const cutLen = endSample - startSample;
+      if (cutLen >= currentBuffer.length - 100) {
+        alert('Poora audio cut nahi kar sakte. Beech ka hissa select karein.');
+        return;
+      }
+      saveUndo();
+      const sr = currentBuffer.sampleRate;
+      const newLen = currentBuffer.length - cutLen;
+      const nextBuf = audioCtx.createBuffer(currentBuffer.numberOfChannels, newLen, sr);
+
+      for (let ch = 0; ch < currentBuffer.numberOfChannels; ch++) {
+        const oldData = currentBuffer.getChannelData(ch);
+        const newData = nextBuf.getChannelData(ch);
+        let idx = 0;
+        for (let i = 0; i < startSample; i++) newData[idx++] = oldData[i];
+        for (let i = endSample; i < currentBuffer.length; i++) newData[idx++] = oldData[i];
+      }
+      currentBuffer = nextBuf;
+      selStart = 0;
+      selEnd = 1;
+      renderWaveform();
+    });
+
+    // NORMALIZE VOLUME
+    document.getElementById('normBtn').addEventListener('click', () => {
+      if (!currentBuffer) return;
+      saveUndo();
+      let peak = 0;
+      for (let ch = 0; ch < currentBuffer.numberOfChannels; ch++) {
+        const d = currentBuffer.getChannelData(ch);
+        for (let i = 0; i < d.length; i++) {
+          if (Math.abs(d[i]) > peak) peak = Math.abs(d[i]);
+        }
+      }
+      if (peak > 0) {
+        const gain = 0.92 / peak;
+        for (let ch = 0; ch < currentBuffer.numberOfChannels; ch++) {
+          const d = currentBuffer.getChannelData(ch);
+          for (let i = 0; i < d.length; i++) d[i] *= gain;
+        }
+      }
+      renderWaveform();
+    });
+
+    // FADE IN (first 1.2s or 15%)
+    document.getElementById('fadeInBtn').addEventListener('click', () => {
+      if (!currentBuffer) return;
+      saveUndo();
+      const fadeSamples = Math.min(Math.floor(currentBuffer.sampleRate * 1.2), Math.floor(currentBuffer.length * 0.25));
+      for (let ch = 0; ch < currentBuffer.numberOfChannels; ch++) {
+        const d = currentBuffer.getChannelData(ch);
+        for (let i = 0; i < fadeSamples; i++) d[i] *= (i / fadeSamples);
+      }
+      renderWaveform();
+    });
+
+    // FADE OUT (last 1.5s or 20%)
+    document.getElementById('fadeOutBtn').addEventListener('click', () => {
+      if (!currentBuffer) return;
+      saveUndo();
+      const fadeSamples = Math.min(Math.floor(currentBuffer.sampleRate * 1.5), Math.floor(currentBuffer.length * 0.25));
+      const start = currentBuffer.length - fadeSamples;
+      for (let ch = 0; ch < currentBuffer.numberOfChannels; ch++) {
+        const d = currentBuffer.getChannelData(ch);
+        for (let i = 0; i < fadeSamples; i++) d[start + i] *= (1 - i / fadeSamples);
+      }
+      renderWaveform();
+    });
+
+    // UNDO
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (undoStack.length === 0) return;
+      currentBuffer = undoStack.pop();
+      document.getElementById('undoBtn').disabled = undoStack.length === 0;
+      selStart = 0;
+      selEnd = 1;
+      renderWaveform();
+    });
+
+    // PLAY EDITED AUDIO WITH CURRENT ECHO/REVERB KNOBS
+    const playEditedBtn = document.getElementById('playEditedBtn');
+    playEditedBtn.addEventListener('click', async () => {
+      if (!currentBuffer) return;
+      if (activePreviewSource) {
+        activePreviewSource.stop();
+        activePreviewSource = null;
+        playEditedBtn.textContent = '▶ Play with Echo';
+        return;
+      }
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = currentBuffer;
+      buildEffectGraph(audioCtx, src, audioCtx.destination);
+
+      const startSec = selStart * currentBuffer.duration;
+      const durSec = (selEnd - selStart) * currentBuffer.duration;
+
+      src.onended = () => {
+        activePreviewSource = null;
+        playEditedBtn.textContent = '▶ Play with Echo';
+      };
+
+      src.start(0, startSec, durSec);
+      activePreviewSource = src;
+      playEditedBtn.textContent = '⏹ Stop Preview';
+    });
+
+    // RENDER OFFLINE WITH ECHO TAIL & DOWNLOAD WAV
+    document.getElementById('downloadWavBtn').addEventListener('click', async () => {
+      if (!currentBuffer) return;
+      const tailSeconds = state.echoOn ? 2.2 : 0.1;
+      const totalSamples = currentBuffer.length + Math.floor(currentBuffer.sampleRate * tailSeconds);
+      const offlineCtx = new OfflineAudioContext(2, totalSamples, currentBuffer.sampleRate);
+
+      const src = offlineCtx.createBufferSource();
+      src.buffer = currentBuffer;
+      buildEffectGraph(offlineCtx, src, offlineCtx.destination);
+      src.start(0);
+
+      const rendered = await offlineCtx.startRendering();
+      const wavBlob = audioBufferToWav(rendered);
+      const url = URL.createObjectURL(wavBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${document.getElementById('clipName').textContent}_Echo.wav`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function audioBufferToWav(buffer) {
+      const numCh = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const length = buffer.length * numCh * 2 + 44;
+      const out = new ArrayBuffer(length);
+      const view = new DataView(out);
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, length - 8, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numCh, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * numCh * 2, true);
+      view.setUint16(32, numCh * 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, length - 44, true);
+
+      let offset = 44;
+      for (let i = 0; i < buffer.length; i++) {
+        for (let ch = 0; ch < numCh; ch++) {
+          let s = Math.max(-1, Math.min(1, buffer.getChannelData(ch)[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          offset += 2;
+        }
+      }
+      return new Blob([out], { type: 'audio/wav' });
+    }
+  </script>
+</body>
+</html>
+
 ```html
 <!DOCTYPE html>
 <html lang="en" class="dark">
