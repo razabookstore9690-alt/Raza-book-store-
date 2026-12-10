@@ -1,0 +1,2464 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Online Echo Studio & Raza AI</title>
+  <style>
+    /* ========================================================================
+       THEME TOKENS & STUDIO AESTHETIC
+       ======================================================================== */
+    :root {
+      --bg: #07070d;
+      --card: #0e101a;
+      --card-border: #252b45;
+      --accent: #38bdf8;
+      --accent-purple: #8b5cf6;
+      --gold: #f59e0b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #10b981;
+      --start-green: #10b981;
+      --end-orange: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      touch-action: pan-y;
+    }
+
+    body {
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 56px;
+      touch-action: pan-y;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.52rem;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #f8fafc, var(--accent), #c084fc, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .status-badge {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.45px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #13182b;
+      border: 1px solid #2b3559;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .status-badge.live {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.08);
+      touch-action: pan-y;
+    }
+
+    .top-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button,
+    select {
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 11px 12px;
+      min-height: 44px;
+      border: 1px solid var(--card-border);
+      background: #141829;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.44;
+      cursor: not-allowed;
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.22);
+    }
+
+    .btn-primary.active {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--danger);
+      color: #fca5a5;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-purple {
+      border-color: var(--accent-purple);
+      box-shadow: inset 0 0 12px rgba(139, 92, 246, 0.22);
+    }
+
+    .btn-purple.active {
+      background: rgba(139, 92, 246, 0.28);
+      border-color: #a78bfa;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(139, 92, 246, 0.35);
+    }
+
+    /* Level Meter */
+    .meter-wrap {
+      margin-top: 10px;
+      height: 8px;
+      background: #161b2e;
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid #202844;
+    }
+
+    .meter-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-purple), var(--gold));
+      transition: width 0.05s linear;
+    }
+
+    /* Preset & Mode Controls */
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.77rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+
+    select {
+      width: 100%;
+      border-color: #334155;
+      outline: none;
+    }
+
+    /* Anti-Hiss Filter */
+    .filter-bar {
+      margin-top: 10px;
+      padding: 9px 12px;
+      background: #111524;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .filter-bar label {
+      margin: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .filter-bar input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Rotary Knobs Grid */
+    .knobs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px 12px;
+      margin-top: 16px;
+      padding: 6px 0;
+      touch-action: pan-y;
+    }
+
+    .knob-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+    }
+
+    /* Strict pointer capture on .knob-dial only so outside scrolling never moves knobs */
+    .knob-dial {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2a324d, #0d101b 72%);
+      border: 2px solid #2d3759;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.12);
+      position: relative;
+      cursor: ns-resize;
+      touch-action: none;
+    }
+
+    .knob-dial.dragging {
+      border-color: var(--accent);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45), inset 0 1px 3px rgba(255, 255, 255, 0.25);
+    }
+
+    .knob-pointer {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 3px;
+      height: 24px;
+      margin-left: -1.5px;
+      background: var(--accent);
+      border-radius: 3px;
+      transform-origin: 50% 29px;
+      box-shadow: 0 0 8px var(--accent);
+      pointer-events: none;
+    }
+
+    .knob-title {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--text);
+      font-weight: 500;
+      text-align: center;
+    }
+
+    .knob-val {
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bottom-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .bottom-actions button {
+      border-radius: 999px;
+      padding: 10px 8px;
+      font-size: 0.82rem;
+    }
+
+    .btn-echo.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+    }
+
+    /* Recorder & Editor Header */
+    .rec-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .rec-header h2 {
+      margin: 0;
+      font-size: 1.18rem;
+    }
+
+    .rec-timer {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rec-buttons {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .upload-row {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .upload-label {
+      flex: 1;
+      text-align: center;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px dashed #3b466e;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      cursor: pointer;
+      background: rgba(20, 24, 41, 0.55);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .upload-label:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    /* ========================================================================
+       RAZA AI (GEMINI-STYLE NAAT STUDIO AUTO-MASTER) PANEL
+       ======================================================================== */
+    .raza-ai-card {
+      background: linear-gradient(150deg, #12152b 0%, #1b1336 55%, #16182c 100%);
+      border: 1.5px solid #7c3aed;
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 14px;
+      box-shadow: 0 0 26px rgba(139, 92, 246, 0.24), inset 0 0 24px rgba(245, 158, 11, 0.05);
+    }
+
+    .raza-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .raza-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1.12rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #38bdf8, #c084fc, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .raza-tag {
+      font-size: 0.68rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .raza-desc {
+      margin: 0 0 11px;
+      font-size: 0.79rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .raza-style-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .btn-raza-magic {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: linear-gradient(90deg, #0284c7, #7c3aed, #d97706);
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      box-shadow: 0 6px 22px rgba(124, 58, 237, 0.42);
+    }
+
+    .raza-controls {
+      margin-top: 11px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 410px) {
+      .raza-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-box {
+      background: rgba(10, 12, 22, 0.72);
+      padding: 8px 9px;
+      border-radius: 10px;
+      border: 1px solid #2e2854;
+    }
+
+    .slider-box label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.71rem;
+      color: #e2e8f0;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .slider-box label span:last-child {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-box input[type="range"] {
+      width: 100%;
+      accent-color: #a855f7;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .raza-log {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: #d1fae5;
+      background: rgba(16, 185, 129, 0.11);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 9px 11px;
+      border-radius: 10px;
+      display: none;
+      line-height: 1.48;
+    }
+
+    .raza-log.visible {
+      display: block;
+    }
+
+    .raza-log ul {
+      margin: 5px 0 0;
+      padding-left: 16px;
+    }
+
+    .raza-log li {
+      margin-bottom: 3px;
+    }
+
+    /* ========================================================================
+       INTERACTIVE WAVEFORM AUDIO EDITOR
+       ======================================================================== */
+    .editor-box {
+      margin-top: 14px;
+      padding: 12px;
+      background: #0a0c14;
+      border: 1px solid #232a45;
+      border-radius: 14px;
+      display: none;
+    }
+
+    .editor-box.visible {
+      display: block;
+    }
+
+    .editor-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .editor-meta strong {
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wave-container {
+      position: relative;
+      width: 100%;
+      height: 102px;
+      background: #111526;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #273052;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+
+    canvas#waveCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .trim-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .edit-tools {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .edit-tools button {
+      padding: 8px 6px;
+      min-height: 38px;
+      font-size: 0.76rem;
+      border-radius: 9px;
+    }
+
+    .play-export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-play-edit {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--success);
+      color: #6ee7b7;
+    }
+
+    .btn-download {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #bae6fd;
+    }
+
+    .hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.42;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.72rem;
+      color: #64748b;
+      padding: 2px 6px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Online Echo Studio &amp; Raza AI</h1>
+        <p class="subtitle" id="statusText">Plug in headphones, then start the microphone.</p>
+      </div>
+      <span class="status-badge" id="engineBadge">READY</span>
+    </header>
+
+    <!-- Main Effect & Live Mic Panel -->
+    <section class="panel" aria-label="Live Microphone and Echo Pedal">
+      <div class="top-buttons">
+        <button id="micBtn" class="btn-primary">Start microphone</button>
+        <button id="hpBtn" class="btn-purple" aria-pressed="false">Headphones: off</button>
+      </div>
+
+      <div class="meter-wrap" aria-label="Input level meter">
+        <div id="meterBar" class="meter-bar"></div>
+      </div>
+
+      <div class="controls-row">
+        <div>
+          <label class="field-label" for="presetSelect">Preset (DD-2..DD-8 &amp; Naat/Kalam)</label>
+          <select id="presetSelect">
+            <optgroup label="Naat, Kalam &amp; Studio">
+              <option value="idn_studio">IDN Studio Durood</option>
+              <option value="mehfil">Mehfil / Stage Echo</option>
+              <option value="studio">Heart Touching Kalam Reverb</option>
+              <option value="deep">Deep Naat Hall</option>
+            </optgroup>
+            <optgroup label="Classic &amp; DD Series">
+              <option value="digital" selected>Digital Echo</option>
+              <option value="dd2">DD-2 Style (Compact 800ms)</option>
+              <option value="dd3">DD-3 Style (Classic Digital)</option>
+              <option value="dd4">DD-4 Style (2000ms Long)</option>
+              <option value="dd5">DD-5 Style (Reverse / Crisp)</option>
+              <option value="dd6">DD-6 Style (Warp / Stereo)</option>
+              <option value="dd7">DD-7 Style (Modulate / Long)</option>
+              <option value="dd8">DD-8 Style (Shimmer / Multi-Tap)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div>
+          <label class="field-label" for="modeSelect">Delay mode</label>
+          <select id="modeSelect">
+            <option value="digital" selected>Digital</option>
+            <option value="analog">Analog</option>
+            <option value="tape">Warm Tape</option>
+            <option value="pingpong">Stereo Wide</option>
+            <option value="reverse">Reverse</option>
+            <option value="modulate">Modulate</option>
+            <option value="multitap">Multi-tap</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <label for="noiseFilterCheck">Anti-Hiss &amp; Feedback Filter (Sur-sur band)</label>
+        <input type="checkbox" id="noiseFilterCheck" checked />
+      </div>
+
+      <!-- 8 Rotary Knobs -->
+      <div class="knobs-grid" id="knobsGrid"></div>
+
+      <div class="bottom-actions">
+        <button id="echoToggleBtn" class="btn-echo active" aria-pressed="true">Echo on</button>
+        <button id="tapTempoBtn">Tap tempo</button>
+        <button id="resetBtn">Reset knobs</button>
+      </div>
+    </section>
+
+    <!-- Recorder, Raza AI & Audio Editor Panel -->
+    <section class="panel" aria-label="Recorder, Raza AI and Audio Editor">
+      <div class="rec-header">
+        <h2>Recorder &amp; Editor</h2>
+        <span class="rec-timer" id="recTimer">00:00</span>
+      </div>
+
+      <div class="rec-buttons">
+        <button id="recStartBtn" class="btn-primary">Start recording</button>
+        <button id="recPauseBtn" disabled>Pause</button>
+        <button id="recStopBtn" disabled>Stop</button>
+      </div>
+
+      <div class="upload-row">
+        <label class="upload-label" for="audioFileInput">
+          + Upload Naat / Kalam recording (Audio file)
+        </label>
+        <input type="file" id="audioFileInput" accept="audio/*" style="display:none" />
+      </div>
+
+      <!-- RAZA AI: GEMINI-STYLE NAAT STUDIO AUTO-MASTER -->
+      <div class="raza-ai-card">
+        <div class="raza-header">
+          <span class="raza-badge">✨ Raza AI</span>
+          <span class="raza-tag">Naat Studio Auto-Master</span>
+        </div>
+        <p class="raza-desc">
+          Apni Naat ya Kalam ki recording dein — <strong>Raza AI</strong> recording ki awaaz, dynamics aur speed samajh kar silence trim karega, studio vocal EQ, anti-hiss &amp; echo/reverb set karega, aur Naat ke mutabik ruhani background pad + soft daf/zikr beat laga dega.
+        </p>
+
+        <div class="raza-style-row">
+          <label class="field-label" for="razaMoodSelect">Naat / Kalam AI Direction</label>
+          <select id="razaMoodSelect">
+            <option value="auto" selected>Auto-Detect From Recording (Smart AI)</option>
+            <option value="ruhani_kalam">Ruhani Kalam (Warm Pad + Gentle Echo)</option>
+            <option value="durood_mehfil">Durood &amp; Zikr (Soft Daf + Warm Hall)</option>
+            <option value="deep_haram">Haram / Deep Hall (Spacious Reverb + Drone)</option>
+          </select>
+        </div>
+
+        <button id="razaAiBtn" class="btn-raza-magic">
+          ✨ Raza AI: Auto-Edit &amp; Studio Naat Banao
+        </button>
+
+        <div class="raza-controls">
+          <div class="slider-box">
+            <label for="bgPadSlider">
+              <span>Ruhani Pad</span>
+              <span id="bgPadVal">36%</span>
+            </label>
+            <input type="range" id="bgPadSlider" min="0" max="100" value="36" />
+          </div>
+
+          <div class="slider-box">
+            <label for="bgBeatSlider">
+              <span>Daf / Zikr</span>
+              <span id="bgBeatVal">24%</span>
+            </label>
+            <input type="range" id="bgBeatSlider" min="0" max="100" value="24" />
+          </div>
+
+          <div class="slider-box">
+            <label for="bgEchoBalanceSlider">
+              <span>Echo / Reverb</span>
+              <span id="bgEchoBalanceVal">68%</span>
+            </label>
+            <input type="range" id="bgEchoBalanceSlider" min="0" max="100" value="68" />
+          </div>
+        </div>
+
+        <div class="raza-log" id="razaLog" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- Interactive Waveform Audio Editor -->
+      <div class="editor-box" id="editorBox">
+        <div class="editor-meta">
+          <strong id="clipName">Recording_01.wav</strong>
+          <span id="clipDuration">00:00.0</span>
+        </div>
+
+        <div class="wave-container" id="waveContainer" title="Drag Green (Start) or Orange (End) marker">
+          <canvas id="waveCanvas"></canvas>
+        </div>
+
+        <div class="trim-info">
+          <span>Start: <strong id="selStartText">0.00s</strong></span>
+          <span>End: <strong id="selEndText">0.00s</strong></span>
+        </div>
+
+        <div class="edit-tools">
+          <button id="trimBtn">Trim (Keep)</button>
+          <button id="cutBtn">Cut (Remove)</button>
+          <button id="normBtn">Normalize Vol</button>
+          <button id="fadeInBtn">Fade In</button>
+          <button id="fadeOutBtn">Fade Out</button>
+          <button id="undoBtn" disabled>Undo</button>
+        </div>
+
+        <div class="play-export-row">
+          <button id="playEditedBtn" class="btn-play-edit">▶ Play Master</button>
+          <button id="downloadWavBtn" class="btn-download">⬇ Download WAV</button>
+        </div>
+
+        <p class="hint">
+          Waveform par <strong style="color:var(--start-green)">Green (Start)</strong> aur
+          <strong style="color:var(--end-orange)">Orange (End)</strong> handles drag karke hissa chunein aur Trim ya Cut karein. <strong>Play Master</strong> aur <strong>Download WAV</strong> mein aapka edited clip, Raza AI studio mastering aur background pad/daf shamil hoga.
+        </p>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      100% local Web Audio &amp; OfflineAudioContext studio. DD-series &amp; Naat presets are inspired by classic compact delay pedals.
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ======================================================================
+      // 1. KNOB DEFINITIONS & APPLICATION STATE
+      // ======================================================================
+      const knobConfigs = [
+        { id: 'delay',       label: 'Delay time',   min: 40, max: 1400, val: 255, unit: ' ms', step: 1 },
+        { id: 'feedback',    label: 'Feedback',     min: 0,  max: 80,   val: 28,  unit: '%',   step: 1 },
+        { id: 'repeats',     label: 'Repeats',      min: 1,  max: 10,   val: 5,   unit: '',    step: 1 },
+        { id: 'effectLevel', label: 'Effect level', min: 0,  max: 125,  val: 68,  unit: '%',   step: 1 },
+        { id: 'mix',         label: 'Wet/dry mix',  min: 0,  max: 100,  val: 44,  unit: '%',   step: 1 },
+        { id: 'width',       label: 'Stereo width', min: 0,  max: 100,  val: 88,  unit: '%',   step: 1 },
+        { id: 'reverb',      label: 'Reverb',       min: 0,  max: 100,  val: 62,  unit: '%',   step: 1 },
+        { id: 'volume',      label: 'Volume',       min: 0,  max: 130,  val: 105, unit: '%',   step: 1 }
+      ];
+
+      const state = {
+        micActive: false,
+        headphonesOn: false,
+        echoOn: true,
+        noiseFilter: true,
+        mode: 'digital',
+        razaAiActive: false,
+        razaMood: 'auto',
+        bgPadLevel: 0.36,
+        bgBeatLevel: 0.24,
+        bgEchoBalance: 0.68,
+        detectedTempo: 84,
+        detectedRootHz: 146.83, // D3 warm modal drone root
+        params: {}
+      };
+
+      knobConfigs.forEach((k) => {
+        state.params[k.id] = k.val;
+      });
+
+      const statusTextEl = document.getElementById('statusText');
+      const engineBadgeEl = document.getElementById('engineBadge');
+      const meterBarEl = document.getElementById('meterBar');
+
+      function setStatus(msg, isLive) {
+        statusTextEl.textContent = msg;
+        const active = Boolean(isLive);
+        engineBadgeEl.textContent = active ? 'LIVE MIC' : 'READY';
+        engineBadgeEl.classList.toggle('live', active);
+      }
+
+      // ======================================================================
+      // 2. ROTARY KNOBS (Touch capture ONLY on .knob-dial for safe scrolling)
+      // ======================================================================
+      const knobsGrid = document.getElementById('knobsGrid');
+      const knobViews = {};
+
+      function valueToAngle(cfg, val) {
+        const clamped = Math.max(cfg.min, Math.min(cfg.max, val));
+        const ratio = (clamped - cfg.min) / (cfg.max - cfg.min);
+        return -135 + ratio * 270;
+      }
+
+      function updateKnobUI(id) {
+        const cfg = knobConfigs.find((k) => k.id === id);
+        const view = knobViews[id];
+        if (!cfg || !view) return;
+        const val = state.params[id];
+        view.pointer.style.transform = `rotate(${valueToAngle(cfg, val)}deg)`;
+        view.valText.textContent = `${Math.round(val)}${cfg.unit}`;
+        view.dial.setAttribute('aria-valuenow', String(Math.round(val)));
+      }
+
+      knobConfigs.forEach((cfg) => {
+        const item = document.createElement('div');
+        item.className = 'knob-item';
+
+        const dial = document.createElement('div');
+        dial.className = 'knob-dial';
+        dial.setAttribute('role', 'slider');
+        dial.setAttribute('tabindex', '0');
+        dial.setAttribute('aria-label', cfg.label);
+        dial.setAttribute('aria-valuemin', String(cfg.min));
+        dial.setAttribute('aria-valuemax', String(cfg.max));
+        dial.setAttribute('aria-valuenow', String(cfg.val));
+
+        const pointer = document.createElement('div');
+        pointer.className = 'knob-pointer';
+        dial.appendChild(pointer);
+
+        const title = document.createElement('div');
+        title.className = 'knob-title';
+        title.textContent = cfg.label;
+
+        const valText = document.createElement('div');
+        valText.className = 'knob-val';
+        valText.textContent = `${cfg.val}${cfg.unit}`;
+
+        item.appendChild(dial);
+        item.appendChild(title);
+        item.appendChild(valText);
+        knobsGrid.appendChild(item);
+
+        knobViews[cfg.id] = { dial, pointer, valText };
+        updateKnobUI(cfg.id);
+
+        let isDragging = false;
+        let startY = 0;
+        let startVal = cfg.val;
+
+        dial.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          isDragging = true;
+          startY = e.clientY;
+          startVal = state.params[cfg.id];
+          dial.classList.add('dragging');
+          try {
+            dial.setPointerCapture(e.pointerId);
+          } catch (_) {}
+        });
+
+        dial.addEventListener('pointermove', (e) => {
+          if (!isDragging) return;
+          e.stopPropagation();
+          e.preventDefault();
+          const dy = startY - e.clientY;
+          const range = cfg.max - cfg.min;
+          const fullDragPixels = 165;
+          let next = startVal + (dy / fullDragPixels) * range;
+          next = Math.max(cfg.min, Math.min(cfg.max, Math.round(next / cfg.step) * cfg.step));
+          state.params[cfg.id] = next;
+          updateKnobUI(cfg.id);
+          applyLiveAudioParams();
+        });
+
+        const endKnobDrag = (e) => {
+          if (!isDragging) return;
+          isDragging = false;
+          dial.classList.remove('dragging');
+          try {
+            if (dial.hasPointerCapture(e.pointerId)) {
+              dial.releasePointerCapture(e.pointerId);
+            }
+          } catch (_) {}
+        };
+
+        dial.addEventListener('pointerup', endKnobDrag);
+        dial.addEventListener('pointercancel', endKnobDrag);
+
+        dial.addEventListener('keydown', (e) => {
+          const mult = e.shiftKey ? 10 : 1;
+          let delta = 0;
+          if (e.key === 'ArrowUp' || e.key === 'ArrowRight') delta = cfg.step * mult;
+          else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') delta = -cfg.step * mult;
+          if (delta !== 0) {
+            e.preventDefault();
+            const next = Math.max(cfg.min, Math.min(cfg.max, state.params[cfg.id] + delta));
+            state.params[cfg.id] = next;
+            updateKnobUI(cfg.id);
+            applyLiveAudioParams();
+          }
+        });
+      });
+
+      // ======================================================================
+      // 3. PRESETS (DD-2..DD-8 + NAAT/KALAM) & DELAY MODES
+      // ======================================================================
+      const presets = {
+        idn_studio: { mode: 'digital',  delay: 265, feedback: 26, repeats: 5, effectLevel: 74, mix: 46, width: 94,  reverb: 76, volume: 108 },
+        mehfil:     { mode: 'digital',  delay: 175, feedback: 30, repeats: 4, effectLevel: 62, mix: 38, width: 70,  reverb: 42, volume: 100 },
+        studio:     { mode: 'pingpong', delay: 245, feedback: 24, repeats: 4, effectLevel: 68, mix: 45, width: 92,  reverb: 72, volume: 105 },
+        deep:       { mode: 'pingpong', delay: 420, feedback: 42, repeats: 7, effectLevel: 82, mix: 54, width: 100, reverb: 84, volume: 105 },
+        digital:    { mode: 'digital',  delay: 320, feedback: 38, repeats: 6, effectLevel: 70, mix: 45, width: 85,  reverb: 50, volume: 100 },
+        dd2:        { mode: 'digital',  delay: 210, feedback: 40, repeats: 5, effectLevel: 72, mix: 44, width: 75,  reverb: 35, volume: 102 },
+        dd3:        { mode: 'digital',  delay: 380, feedback: 44, repeats: 6, effectLevel: 75, mix: 48, width: 82,  reverb: 42, volume: 102 },
+        dd4:        { mode: 'digital',  delay: 760, feedback: 46, repeats: 6, effectLevel: 78, mix: 50, width: 88,  reverb: 54, volume: 104 },
+        dd5:        { mode: 'reverse',  delay: 450, feedback: 34, repeats: 4, effectLevel: 76, mix: 46, width: 90,  reverb: 58, volume: 102 },
+        dd6:        { mode: 'pingpong', delay: 340, feedback: 45, repeats: 6, effectLevel: 80, mix: 52, width: 100, reverb: 62, volume: 104 },
+        dd7:        { mode: 'modulate', delay: 560, feedback: 44, repeats: 6, effectLevel: 78, mix: 48, width: 92,  reverb: 66, volume: 104 },
+        dd8:        { mode: 'multitap', delay: 490, feedback: 40, repeats: 7, effectLevel: 84, mix: 54, width: 96,  reverb: 78, volume: 106 }
+      };
+
+      const presetSelect = document.getElementById('presetSelect');
+      const modeSelect = document.getElementById('modeSelect');
+      const noiseFilterCheck = document.getElementById('noiseFilterCheck');
+      const echoToggleBtn = document.getElementById('echoToggleBtn');
+      const tapTempoBtn = document.getElementById('tapTempoBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      function applyPreset(key) {
+        const p = presets[key];
+        if (!p) return;
+        if (p.mode) {
+          state.mode = p.mode;
+          modeSelect.value = p.mode;
+        }
+        Object.keys(p).forEach((k) => {
+          if (k === 'mode') return;
+          state.params[k] = p[k];
+          updateKnobUI(k);
+        });
+        applyLiveAudioParams();
+      }
+
+      presetSelect.addEventListener('change', (e) => {
+        applyPreset(e.target.value);
+      });
+
+      modeSelect.addEventListener('change', (e) => {
+        state.mode = e.target.value;
+        applyLiveAudioParams();
+      });
+
+      noiseFilterCheck.addEventListener('change', (e) => {
+        state.noiseFilter = Boolean(e.target.checked);
+        applyLiveAudioParams();
+      });
+
+      echoToggleBtn.addEventListener('click', () => {
+        state.echoOn = !state.echoOn;
+        echoToggleBtn.textContent = state.echoOn ? 'Echo on' : 'Echo off';
+        echoToggleBtn.classList.toggle('active', state.echoOn);
+        echoToggleBtn.setAttribute('aria-pressed', String(state.echoOn));
+        applyLiveAudioParams();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        knobConfigs.forEach((k) => {
+          state.params[k.id] = k.val;
+          updateKnobUI(k.id);
+        });
+        state.mode = 'digital';
+        modeSelect.value = 'digital';
+        presetSelect.value = 'digital';
+        applyLiveAudioParams();
+      });
+
+      let tapHistory = [];
+      tapTempoBtn.addEventListener('click', () => {
+        const now = performance.now();
+        if (tapHistory.length && now - tapHistory[tapHistory.length - 1] > 3000) {
+          tapHistory = [];
+        }
+        tapHistory.push(now);
+        tapHistory = tapHistory.slice(-4);
+        if (tapHistory.length >= 2) {
+          let total = 0;
+          for (let i = 1; i < tapHistory.length; i++) {
+            total += tapHistory[i] - tapHistory[i - 1];
+          }
+          const ms = Math.max(40, Math.min(1400, Math.round(total / (tapHistory.length - 1))));
+          state.params.delay = ms;
+          updateKnobUI('delay');
+          applyLiveAudioParams();
+          setStatus(`Tap tempo set to ${ms} ms (~${Math.round(60000 / ms)} BPM).`, state.micActive);
+        }
+      });
+
+      // ======================================================================
+      // 4. WEB AUDIO STUDIO ENGINE (ANTI-HISS, 7 DELAY MODES & REVERB)
+      // ======================================================================
+      let liveCtx = null;
+      let micStream = null;
+      let liveGraph = null;
+      let meterAnimId = null;
+
+      function generateImpulseBuffer(ctx, durationSec, decayPow) {
+        const sr = ctx.sampleRate;
+        const length = Math.max(1, Math.floor(sr * durationSec));
+        const buf = ctx.createBuffer(2, length, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const env = Math.pow(1 - i / length, decayPow);
+            const polarity = ch === 0 ? 1 : -1;
+            const noise = Math.random() * 2 - 1;
+            data[i] = (noise * 0.85 + polarity * noise * 0.15) * env * 0.4;
+          }
+        }
+        return buf;
+      }
+
+      function createStudioGraph(ctx, sourceNode, destinationNode, cfgState, cfgParams) {
+        // High-pass & low-pass anti-hiss ("sur-sur") filtering
+        const hpFilter = ctx.createBiquadFilter();
+        hpFilter.type = 'highpass';
+        hpFilter.frequency.value = cfgState.noiseFilter ? 105 : 20;
+
+        const lpFilter = ctx.createBiquadFilter();
+        lpFilter.type = 'lowpass';
+        lpFilter.frequency.value = cfgState.noiseFilter ? 6400 : 18500;
+
+        // Warm vocal presence EQ for Naat & Kalam clarity
+        const vocalEQ = ctx.createBiquadFilter();
+        vocalEQ.type = 'peaking';
+        vocalEQ.frequency.value = 2650;
+        vocalEQ.Q.value = 1.15;
+        vocalEQ.gain.value = cfgState.razaAiActive ? 3.2 : 0.7;
+
+        // Warm low-mid body boost for studio richness
+        const bodyEQ = ctx.createBiquadFilter();
+        bodyEQ.type = 'lowshelf';
+        bodyEQ.frequency.value = 190;
+        bodyEQ.gain.value = cfgState.razaAiActive ? 2.4 : 0.0;
+
+        // Dynamics compressor / limiter
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -16;
+        limiter.knee.value = 18;
+        limiter.ratio.value = 4.5;
+        limiter.attack.value = 0.004;
+        limiter.release.value = 0.16;
+
+        sourceNode.connect(hpFilter);
+        hpFilter.connect(lpFilter);
+        lpFilter.connect(bodyEQ);
+        bodyEQ.connect(vocalEQ);
+        vocalEQ.connect(limiter);
+
+        const dryGain = ctx.createGain();
+        const wetGain = ctx.createGain();
+        const revSend = ctx.createGain();
+        const revReturn = ctx.createGain();
+        const masterGain = ctx.createGain();
+
+        // Dry path
+        limiter.connect(dryGain);
+        dryGain.connect(masterGain);
+
+        // Stereo delay lines + feedback + modulation LFO + reverse/swell envelope + taps
+        const delayL = ctx.createDelay(2.0);
+        const delayR = ctx.createDelay(2.0);
+        const fbL = ctx.createGain();
+        const fbR = ctx.createGain();
+        const toneL = ctx.createBiquadFilter();
+        const toneR = ctx.createBiquadFilter();
+        toneL.type = 'lowpass';
+        toneR.type = 'lowpass';
+
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = 'sine';
+        lfo.connect(lfoGain);
+        lfoGain.connect(delayL.delayTime);
+        lfoGain.connect(delayR.delayTime);
+        lfo.start();
+
+        // Reverse / swell envelope modulation on wet delay bus
+        const swellOsc = ctx.createOscillator();
+        const swellDepth = ctx.createGain();
+        const wetBus = ctx.createGain();
+        swellOsc.type = 'sine';
+        swellOsc.frequency.value = 1.1;
+        swellDepth.gain.value = 0;
+        swellOsc.connect(swellDepth);
+        swellDepth.connect(wetBus.gain);
+        swellOsc.start();
+
+        const tapA = ctx.createDelay(2.0);
+        const tapB = ctx.createDelay(2.0);
+        const tapAGain = ctx.createGain();
+        const tapBGain = ctx.createGain();
+
+        const merger = ctx.createChannelMerger(2);
+
+        limiter.connect(delayL);
+        limiter.connect(tapA);
+        limiter.connect(tapB);
+
+        delayL.connect(toneL);
+        toneL.connect(fbL);
+        fbL.connect(delayR);
+
+        delayR.connect(toneR);
+        toneR.connect(fbR);
+        fbR.connect(delayL);
+
+        tapA.connect(tapAGain);
+        tapB.connect(tapBGain);
+
+        delayL.connect(merger, 0, 0);
+        delayR.connect(merger, 0, 1);
+        tapAGain.connect(merger, 0, 0);
+        tapBGain.connect(merger, 0, 1);
+
+        merger.connect(wetBus);
+        wetBus.connect(wetGain);
+        wetGain.connect(masterGain);
+
+        // Convolution Reverb
+        const convolver = ctx.createConvolver();
+        convolver.buffer = generateImpulseBuffer(ctx, 2.5, 2.3);
+
+        limiter.connect(revSend);
+        wetBus.connect(revSend);
+        revSend.connect(convolver);
+        convolver.connect(revReturn);
+        revReturn.connect(masterGain);
+
+        masterGain.connect(destinationNode);
+
+        function apply(st, pr) {
+          const now = ctx.currentTime;
+          const tc = 0.025;
+
+          hpFilter.frequency.setTargetAtTime(st.noiseFilter ? 105 : 20, now, tc);
+          lpFilter.frequency.setTargetAtTime(st.noiseFilter ? 6400 : 18500, now, tc);
+          vocalEQ.gain.setTargetAtTime(st.razaAiActive ? 3.2 : 0.7, now, tc);
+          bodyEQ.gain.setTargetAtTime(st.razaAiActive ? 2.4 : 0.0, now, tc);
+
+          const baseDelaySec = Math.max(0.035, Math.min(1.5, pr.delay / 1000));
+          const repeatFactor = Math.min(0.92, (pr.repeats / 10) * 0.88);
+          const safeFeedback = st.echoOn
+            ? Math.min(0.75, (pr.feedback / 100) * (0.64 + repeatFactor * 0.36))
+            : 0;
+
+          let dL = baseDelaySec;
+          let dR = baseDelaySec;
+          let toneHz = st.noiseFilter ? 4800 : 10000;
+          let rateHz = 0.05;
+          let depthSec = 0;
+          let crossFb = 0.25;
+          let gTapA = 0;
+          let gTapB = 0;
+          let swellRate = 1.0;
+          let swellAmt = 0;
+
+          switch (st.mode) {
+            case 'analog':
+              toneHz = 2300;
+              rateHz = 0.75;
+              depthSec = 0.0014;
+              crossFb = 0.24;
+              break;
+            case 'tape':
+              toneHz = 2750;
+              rateHz = 1.15;
+              depthSec = 0.0022;
+              crossFb = 0.32;
+              break;
+            case 'pingpong':
+              dR = Math.min(1.65, baseDelaySec * 0.75);
+              toneHz = st.noiseFilter ? 4800 : 9200;
+              crossFb = 0.86;
+              break;
+            case 'reverse':
+              dL = Math.min(1.65, baseDelaySec * 1.15);
+              dR = Math.min(1.65, baseDelaySec * 0.85);
+              toneHz = 3800;
+              swellRate = Math.max(0.45, Math.min(3.5, 1 / Math.max(0.25, baseDelaySec)));
+              swellAmt = st.echoOn ? 0.34 : 0;
+              crossFb = 0.35;
+              break;
+            case 'modulate':
+              dR = Math.min(1.65, baseDelaySec * 1.18);
+              toneHz = 3600;
+              rateHz = 2.4;
+              depthSec = 0.003;
+              crossFb = 0.42;
+              break;
+            case 'multitap':
+              dR = Math.min(1.65, baseDelaySec * 0.82);
+              toneHz = 4100;
+              gTapA = 0.55;
+              gTapB = 0.35;
+              crossFb = 0.35;
+              break;
+            case 'digital':
+            default:
+              toneHz = st.noiseFilter ? 5200 : 10500;
+              crossFb = 0.25;
+              break;
+          }
+
+          delayL.delayTime.setTargetAtTime(dL, now, tc);
+          delayR.delayTime.setTargetAtTime(dR, now, tc);
+          tapA.delayTime.setTargetAtTime(Math.max(0.02, baseDelaySec * 0.5), now, tc);
+          tapB.delayTime.setTargetAtTime(Math.max(0.02, baseDelaySec * 1.33), now, tc);
+
+          toneL.frequency.setTargetAtTime(toneHz, now, tc);
+          toneR.frequency.setTargetAtTime(toneHz * 0.94, now, tc);
+
+          fbL.gain.setTargetAtTime(safeFeedback * crossFb, now, tc);
+          fbR.gain.setTargetAtTime(safeFeedback, now, tc);
+
+          const effAmp = pr.effectLevel / 100;
+          tapAGain.gain.setTargetAtTime(st.echoOn ? gTapA * effAmp : 0, now, tc);
+          tapBGain.gain.setTargetAtTime(st.echoOn ? gTapB * effAmp : 0, now, tc);
+
+          lfo.frequency.setTargetAtTime(rateHz, now, tc);
+          lfoGain.gain.setTargetAtTime(depthSec, now, tc);
+
+          swellOsc.frequency.setTargetAtTime(swellRate, now, tc);
+          swellDepth.gain.setTargetAtTime(swellAmt, now, tc);
+
+          const mixRatio = pr.mix / 100;
+          const dryVal = st.echoOn ? Math.cos(mixRatio * Math.PI * 0.5) : 1;
+          const wetVal = st.echoOn ? Math.sin(mixRatio * Math.PI * 0.5) * effAmp : 0;
+
+          dryGain.gain.setTargetAtTime(dryVal, now, tc);
+          wetGain.gain.setTargetAtTime(wetVal, now, tc);
+
+          const revVal = (pr.reverb / 100) * 0.72;
+          revSend.gain.setTargetAtTime(revVal, now, tc);
+          revReturn.gain.setTargetAtTime(revVal > 0.01 ? 0.78 : 0, now, tc);
+
+          masterGain.gain.setTargetAtTime(pr.volume / 100, now, tc);
+        }
+
+        apply(cfgState, cfgParams);
+
+        return {
+          update: () => apply(cfgState, cfgParams),
+          dispose: () => {
+            try { lfo.stop(); } catch (_) {}
+            try { swellOsc.stop(); } catch (_) {}
+          }
+        };
+      }
+
+      function applyLiveAudioParams() {
+        if (!liveGraph || !liveCtx) return;
+        liveGraph.chain.update();
+        liveGraph.hpGain.gain.setTargetAtTime(state.headphonesOn ? 1.0 : 0.0, liveCtx.currentTime, 0.02);
+      }
+
+      // ======================================================================
+      // 5. LIVE MICROPHONE & HEADPHONES MONITORING
+      // ======================================================================
+      const micBtn = document.getElementById('micBtn');
+      const hpBtn = document.getElementById('hpBtn');
+      let recorderStreamDest = null;
+
+      async function startMic() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setStatus('Open this page over HTTPS in Safari or Chrome to use the microphone.', false);
+          return;
+        }
+
+        try {
+          micBtn.disabled = true;
+          if (navigator.audioSession) {
+            try { navigator.audioSession.type = 'play-and-record'; } catch (_) {}
+          }
+
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+
+          const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+          liveCtx = new AudioContextCtor({ latencyHint: 'interactive' });
+          await liveCtx.resume();
+
+          const srcNode = liveCtx.createMediaStreamSource(micStream);
+          const analyser = liveCtx.createAnalyser();
+          analyser.fftSize = 512;
+          srcNode.connect(analyser);
+
+          const studioBus = liveCtx.createGain();
+          const hpGain = liveCtx.createGain();
+          hpGain.gain.value = state.headphonesOn ? 1.0 : 0.0;
+
+          recorderStreamDest = liveCtx.createMediaStreamDestination();
+
+          const chain = createStudioGraph(liveCtx, srcNode, studioBus, state, state.params);
+          studioBus.connect(hpGain);
+          hpGain.connect(liveCtx.destination);
+          studioBus.connect(recorderStreamDest);
+
+          liveGraph = { chain, studioBus, hpGain, analyser };
+          state.micActive = true;
+          micBtn.textContent = 'Stop microphone';
+          micBtn.classList.add('active');
+          micBtn.disabled = false;
+
+          setStatus(
+            state.headphonesOn
+              ? 'Microphone live with headphones monitoring ON.'
+              : 'Microphone live. Turn Headphones on to hear live echo.',
+            true
+          );
+
+          const pcmBytes = new Uint8Array(analyser.fftSize);
+          const stepMeter = () => {
+            if (!liveGraph || !state.micActive) {
+              meterBarEl.style.width = '0%';
+              return;
+            }
+            analyser.getByteTimeDomainData(pcmBytes);
+            let peak = 0;
+            for (let i = 0; i < pcmBytes.length; i++) {
+              const norm = Math.abs(pcmBytes[i] - 128) / 128;
+              if (norm > peak) peak = norm;
+            }
+            meterBarEl.style.width = `${Math.min(100, Math.round(peak * 185))}%`;
+            meterAnimId = requestAnimationFrame(stepMeter);
+          };
+          stepMeter();
+        } catch (err) {
+          micBtn.disabled = false;
+          stopMic();
+          setStatus(
+            err && err.name === 'NotAllowedError'
+              ? 'Microphone blocked. Allow microphone access in browser settings and try again.'
+              : `Could not start microphone: ${err && err.message ? err.message : err}`,
+            false
+          );
+        }
+      }
+
+      function stopMic() {
+        if (meterAnimId) {
+          cancelAnimationFrame(meterAnimId);
+          meterAnimId = null;
+        }
+        if (micStream) {
+          micStream.getTracks().forEach((t) => t.stop());
+          micStream = null;
+        }
+        if (liveGraph && liveGraph.chain) {
+          liveGraph.chain.dispose();
+        }
+        liveGraph = null;
+        recorderStreamDest = null;
+        state.micActive = false;
+
+        if (liveCtx) {
+          liveCtx.close().catch(() => {});
+          liveCtx = null;
+        }
+
+        meterBarEl.style.width = '0%';
+        micBtn.textContent = 'Start microphone';
+        micBtn.classList.remove('active');
+        setStatus('Microphone stopped.', false);
+      }
+
+      micBtn.addEventListener('click', () => {
+        if (state.micActive) stopMic();
+        else startMic();
+      });
+
+      hpBtn.addEventListener('click', () => {
+        state.headphonesOn = !state.headphonesOn;
+        hpBtn.textContent = state.headphonesOn ? 'Headphones: on' : 'Headphones: off';
+        hpBtn.classList.toggle('active', state.headphonesOn);
+        hpBtn.setAttribute('aria-pressed', String(state.headphonesOn));
+        applyLiveAudioParams();
+        if (state.micActive) {
+          setStatus(
+            state.headphonesOn
+              ? 'Headphones monitoring ON (use headphones to avoid acoustic feedback).'
+              : 'Headphones monitoring OFF.',
+            true
+          );
+        }
+      });
+
+      // ======================================================================
+      // 6. RECORDER, FILE UPLOAD & WAVEFORM EDITOR
+      // ======================================================================
+      const recStartBtn = document.getElementById('recStartBtn');
+      const recPauseBtn = document.getElementById('recPauseBtn');
+      const recStopBtn = document.getElementById('recStopBtn');
+      const recTimerEl = document.getElementById('recTimer');
+      const audioFileInput = document.getElementById('audioFileInput');
+
+      const editorBox = document.getElementById('editorBox');
+      const clipNameEl = document.getElementById('clipName');
+      const clipDurationEl = document.getElementById('clipDuration');
+      const waveContainer = document.getElementById('waveContainer');
+      const waveCanvas = document.getElementById('waveCanvas');
+      const selStartText = document.getElementById('selStartText');
+      const selEndText = document.getElementById('selEndText');
+      const trimBtn = document.getElementById('trimBtn');
+      const cutBtn = document.getElementById('cutBtn');
+      const normBtn = document.getElementById('normBtn');
+      const fadeInBtn = document.getElementById('fadeInBtn');
+      const fadeOutBtn = document.getElementById('fadeOutBtn');
+      const undoBtn = document.getElementById('undoBtn');
+      const playEditedBtn = document.getElementById('playEditedBtn');
+      const downloadWavBtn = document.getElementById('downloadWavBtn');
+
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recSecs = 0;
+      let recClockTimer = null;
+      let takeNumber = 0;
+
+      let currentBuffer = null;
+      let historyBuffers = [];
+      let selStartFrac = 0.0;
+      let selEndFrac = 1.0;
+
+      let previewCtx = null;
+      let previewSource = null;
+
+      function fmtTime(sec) {
+        const whole = Math.max(0, Math.floor(sec));
+        const m = String(Math.floor(whole / 60)).padStart(2, '0');
+        const s = String(whole % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function updateRecControls() {
+        const recState = mediaRecorder ? mediaRecorder.state : 'inactive';
+        recStartBtn.disabled = recState !== 'inactive';
+        recPauseBtn.disabled = recState === 'inactive';
+        recStopBtn.disabled = recState === 'inactive';
+        recPauseBtn.textContent = recState === 'paused' ? 'Resume' : 'Pause';
+      }
+
+      function createStandaloneBuffer(channels, length, sampleRate) {
+        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+        const tmp = new AudioContextCtor();
+        const buf = tmp.createBuffer(channels, length, sampleRate);
+        tmp.close().catch(() => {});
+        return buf;
+      }
+
+      function cloneBuffer(srcBuf) {
+        const chCount = Math.max(1, srcBuf.numberOfChannels);
+        const copy = createStandaloneBuffer(chCount, srcBuf.length, srcBuf.sampleRate);
+        for (let c = 0; c < chCount; c++) {
+          copy.getChannelData(c).set(srcBuf.getChannelData(c));
+        }
+        return copy;
+      }
+
+      async function decodeBlob(blob) {
+        const arr = await blob.arrayBuffer();
+        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+        const tmp = new AudioContextCtor();
+        try {
+          return await tmp.decodeAudioData(arr);
+        } finally {
+          tmp.close().catch(() => {});
+        }
+      }
+
+      function stopPreview() {
+        if (previewSource) {
+          try { previewSource.stop(); } catch (_) {}
+          previewSource = null;
+        }
+        if (previewCtx) {
+          previewCtx.close().catch(() => {});
+          previewCtx = null;
+        }
+        playEditedBtn.textContent = '▶ Play Master';
+      }
+
+      function pushHistory() {
+        if (!currentBuffer) return;
+        historyBuffers.push(cloneBuffer(currentBuffer));
+        if (historyBuffers.length > 12) historyBuffers.shift();
+        undoBtn.disabled = historyBuffers.length === 0;
+      }
+
+      function updateRangeLabels() {
+        if (!currentBuffer) return;
+        const dur = currentBuffer.duration;
+        selStartText.textContent = `${(selStartFrac * dur).toFixed(2)}s`;
+        selEndText.textContent = `${(selEndFrac * dur).toFixed(2)}s`;
+        clipDurationEl.textContent = `${dur.toFixed(1)}s`;
+      }
+
+      function renderWaveform() {
+        const rect = waveContainer.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(10, Math.floor(rect.width));
+        const height = Math.max(10, Math.floor(rect.height));
+
+        if (waveCanvas.width !== width * dpr || waveCanvas.height !== height * dpr) {
+          waveCanvas.width = width * dpr;
+          waveCanvas.height = height * dpr;
+        }
+
+        const ctx = waveCanvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        // Center zero-crossing reference line
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, height / 2);
+        ctx.lineTo(width, height / 2);
+        ctx.stroke();
+
+        if (!currentBuffer) {
+          ctx.restore();
+          return;
+        }
+
+        const xStart = selStartFrac * width;
+        const xEnd = selEndFrac * width;
+
+        ctx.fillStyle = 'rgba(7, 7, 13, 0.62)';
+        ctx.fillRect(0, 0, xStart, height);
+        ctx.fillRect(xEnd, 0, Math.max(0, width - xEnd), height);
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+        ctx.fillRect(xStart, 0, Math.max(0, xEnd - xStart), height);
+
+        const chData = currentBuffer.getChannelData(0);
+        const total = chData.length;
+        const bucketSize = Math.max(1, Math.floor(total / width));
+        const midY = height / 2;
+
+        for (let x = 0; x < width; x++) {
+          const i0 = Math.min(total - 1, Math.floor((x / width) * total));
+          const i1 = Math.min(total, i0 + bucketSize);
+          let minVal = 1;
+          let maxVal = -1;
+          for (let i = i0; i < i1; i++) {
+            const v = chData[i];
+            if (v < minVal) minVal = v;
+            if (v > maxVal) maxVal = v;
+          }
+          const active = x >= xStart && x <= xEnd;
+          ctx.strokeStyle = active ? '#38bdf8' : '#475569';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(x + 0.5, midY + minVal * (midY - 6));
+          ctx.lineTo(x + 0.5, midY + maxVal * (midY - 6));
+          ctx.stroke();
+        }
+
+        // Green Start marker
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(xStart, 0);
+        ctx.lineTo(xStart, height);
+        ctx.stroke();
+
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.moveTo(xStart, 0);
+        ctx.lineTo(xStart + 11, 0);
+        ctx.lineTo(xStart, 11);
+        ctx.closePath();
+        ctx.fill();
+
+        // Orange End marker
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(xEnd, 0);
+        ctx.lineTo(xEnd, height);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(xEnd, height);
+        ctx.lineTo(xEnd - 11, height);
+        ctx.lineTo(xEnd, height - 11);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function loadIntoEditor(buffer, label) {
+        stopPreview();
+        currentBuffer = buffer;
+        historyBuffers = [];
+        undoBtn.disabled = true;
+        selStartFrac = 0.0;
+        selEndFrac = 1.0;
+        clipNameEl.textContent = label;
+        editorBox.classList.add('visible');
+        updateRangeLabels();
+        renderWaveform();
+      }
+
+      window.addEventListener('resize', () => {
+        if (currentBuffer) renderWaveform();
+      });
+
+      let activeMarker = null;
+
+      waveContainer.addEventListener('pointerdown', (e) => {
+        if (!currentBuffer) return;
+        e.preventDefault();
+        const rect = waveContainer.getBoundingClientRect();
+        const px = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+        const frac = px / Math.max(1, rect.width);
+
+        activeMarker = Math.abs(frac - selStartFrac) <= Math.abs(frac - selEndFrac) ? 'start' : 'end';
+        try {
+          waveContainer.setPointerCapture(e.pointerId);
+        } catch (_) {}
+
+        if (activeMarker === 'start') {
+          selStartFrac = Math.max(0, Math.min(selEndFrac - 0.02, frac));
+        } else {
+          selEndFrac = Math.min(1, Math.max(selStartFrac + 0.02, frac));
+        }
+        updateRangeLabels();
+        renderWaveform();
+      });
+
+      waveContainer.addEventListener('pointermove', (e) => {
+        if (!activeMarker || !currentBuffer) return;
+        e.preventDefault();
+        const rect = waveContainer.getBoundingClientRect();
+        const px = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+        const frac = px / Math.max(1, rect.width);
+
+        if (activeMarker === 'start') {
+          selStartFrac = Math.max(0, Math.min(selEndFrac - 0.02, frac));
+        } else {
+          selEndFrac = Math.min(1, Math.max(selStartFrac + 0.02, frac));
+        }
+        updateRangeLabels();
+        renderWaveform();
+      });
+
+      const releaseMarker = (e) => {
+        if (!activeMarker) return;
+        activeMarker = null;
+        try {
+          if (waveContainer.hasPointerCapture(e.pointerId)) {
+            waveContainer.releasePointerCapture(e.pointerId);
+          }
+        } catch (_) {}
+      };
+
+      waveContainer.addEventListener('pointerup', releaseMarker);
+      waveContainer.addEventListener('pointercancel', releaseMarker);
+
+      // Start / Pause / Stop Recording
+      recStartBtn.addEventListener('click', () => {
+        if (!state.micActive || !recorderStreamDest) {
+          setStatus('Start the microphone first, then press Start recording.', false);
+          return;
+        }
+        if (typeof MediaRecorder === 'undefined') {
+          setStatus('MediaRecorder is not supported in this browser.', false);
+          return;
+        }
+
+        recordedChunks = [];
+        recSecs = 0;
+        recTimerEl.textContent = '00:00';
+
+        try {
+          mediaRecorder = new MediaRecorder(recorderStreamDest.stream);
+        } catch (_) {
+          mediaRecorder = new MediaRecorder(micStream);
+        }
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          clearInterval(recClockTimer);
+          recClockTimer = null;
+          updateRecControls();
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          mediaRecorder = null;
+          if (!blob.size) {
+            setStatus('Recording was empty.', state.micActive);
+            return;
+          }
+          try {
+            setStatus('Loading recording into waveform editor...', state.micActive);
+            const decoded = await decodeBlob(blob);
+            takeNumber += 1;
+            loadIntoEditor(decoded, `Naat_Take_${String(takeNumber).padStart(2, '0')}.wav`);
+            setStatus('Recording loaded! Edit manually or run Raza AI Auto-Master.', state.micActive);
+          } catch (err) {
+            setStatus(`Could not decode recording: ${err.message}`, state.micActive);
+          }
+        };
+
+        mediaRecorder.start(500);
+        updateRecControls();
+        recClockTimer = setInterval(() => {
+          if (mediaRecorder && mediaRecorder.state === 'recording') {
+            recSecs += 1;
+            recTimerEl.textContent = fmtTime(recSecs);
+          }
+        }, 1000);
+        setStatus('Recording in progress...', true);
+      });
+
+      recPauseBtn.addEventListener('click', () => {
+        if (!mediaRecorder) return;
+        if (mediaRecorder.state === 'recording') {
+          mediaRecorder.pause();
+          setStatus('Recording paused.', state.micActive);
+        } else if (mediaRecorder.state === 'paused') {
+          mediaRecorder.resume();
+          setStatus('Recording resumed.', true);
+        }
+        updateRecControls();
+      });
+
+      recStopBtn.addEventListener('click', () => {
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+      });
+
+      // Upload Audio File
+      audioFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          setStatus(`Decoding "${file.name}"...`, state.micActive);
+          const decoded = await decodeBlob(file);
+          const cleanName = file.name.replace(/\.[^/.]+$/, '') || 'Uploaded_Naat';
+          loadIntoEditor(decoded, `${cleanName}.wav`);
+          setStatus(`Loaded "${file.name}"! Click Raza AI to auto-master or edit on waveform.`, state.micActive);
+        } catch (err) {
+          setStatus(`Unable to read audio file: ${err.message}`, state.micActive);
+        }
+        audioFileInput.value = '';
+      });
+
+      // Editor Tools: Trim, Cut, Normalize, Fade In, Fade Out, Undo
+      trimBtn.addEventListener('click', () => {
+        if (!currentBuffer) return;
+        const len = currentBuffer.length;
+        const s = Math.max(0, Math.min(len - 1, Math.floor(selStartFrac * len)));
+        const eIdx = Math.max(s + 1, Math.min(len, Math.floor(selEndFrac * len)));
+        const outLen = eIdx - s;
+        if (outLen < 32) return;
+
+        pushHistory();
+        const chCount = currentBuffer.numberOfChannels;
+        const trimmed = createStandaloneBuffer(chCount, outLen, currentBuffer.sampleRate);
+        for (let c = 0; c < chCount; c++) {
+          trimmed.getChannelData(c).set(currentBuffer.getChannelData(c).subarray(s, eIdx));
+        }
+        currentBuffer = trimmed;
+        selStartFrac = 0;
+        selEndFrac = 1;
+        updateRangeLabels();
+        renderWaveform();
+      });
+
+      cutBtn.addEventListener('click', () => {
+        if (!currentBuffer) return;
+        const len = currentBuffer.length;
+        const s = Math.max(0, Math.min(len, Math.floor(selStartFrac * len)));
+        const eIdx = Math.max(s, Math.min(len, Math.floor(selEndFrac * len)));
+        const keptLen = s + (len - eIdx);
+        if (keptLen < 32) return;
+
+        pushHistory();
+        const chCount = currentBuffer.numberOfChannels;
+        const cutBuf = createStandaloneBuffer(chCount, keptLen, currentBuffer.sampleRate);
+        for (let c = 0; c < chCount; c++) {
+          const src = currentBuffer.getChannelData(c);
+          const dst = cutBuf.getChannelData(c);
+          dst.set(src.subarray(0, s), 0);
+          dst.set(src.subarray(eIdx, len), s);
+        }
+        currentBuffer = cutBuf;
+        selStartFrac = 0;
+        selEndFrac = 1;
+        updateRangeLabels();
+        renderWaveform();
+      });
+
+      normBtn.addEventListener('click', () => {
+        if (!currentBuffer) return;
+        pushHistory();
+        let peak = 0;
+        for (let c = 0; c < currentBuffer.numberOfChannels; c++) {
+          const d = currentBuffer.getChannelData(c);
+          for (let i = 0; i < d.length; i++) {
+            const abs = Math.abs(d[i]);
+            if (abs > peak) peak = abs;
+          }
+        }
+        if (peak > 0.0001) {
+          const gain = 0.92 / peak;
+          for (let c = 0; c < currentBuffer.numberOfChannels; c++) {
+            const d = currentBuffer.getChannelData(c);
+            for (let i = 0; i < d.length; i++) {
+              d[i] = Math.max(-1, Math.min(1, d[i] * gain));
+            }
+          }
+        }
+        renderWaveform();
+      });
+
+      fadeInBtn.addEventListener('click', () => {
+        if (!currentBuffer) return;
+        pushHistory();
+        const len = currentBuffer.length;
+        const s = Math.max(0, Math.floor(selStartFrac * len));
+        const eIdx = Math.max(s + 1, Math.floor(selEndFrac * len));
+        const span = Math.max(1, eIdx - s);
+        for (let c = 0; c < currentBuffer.numberOfChannels; c++) {
+          const d = currentBuffer.getChannelData(c);
+          for (let i = s; i < eIdx; i++) {
+            d[i] *= (i - s) / span;
+          }
+        }
+        renderWaveform();
+      });
+
+      fadeOutBtn.addEventListener('click', () => {
+        if (!currentBuffer) return;
+        pushHistory();
+        const len = currentBuffer.length;
+        const s = Math.max(0, Math.floor(selStartFrac * len));
+        const eIdx = Math.max(s + 1, Math.floor(selEndFrac * len));
+        const span = Math.max(1, eIdx - s);
+        for (let c = 0; c < currentBuffer.numberOfChannels; c++) {
+          const d = currentBuffer.getChannelData(c);
+          for (let i = s; i < eIdx; i++) {
+            d[i] *= (eIdx - i) / span;
+          }
+        }
+        renderWaveform();
+      });
+
+      undoBtn.addEventListener('click', () => {
+        if (!historyBuffers.length) return;
+        stopPreview();
+        currentBuffer = historyBuffers.pop();
+        undoBtn.disabled = historyBuffers.length === 0;
+        selStartFrac = 0;
+        selEndFrac = 1;
+        updateRangeLabels();
+        renderWaveform();
+      });
+
+      // ======================================================================
+      // 7. RAZA AI (GEMINI-STYLE NAAT STUDIO AUTO-MASTER & ACCOMPANIMENT)
+      // ======================================================================
+      const razaMoodSelect = document.getElementById('razaMoodSelect');
+      const razaAiBtn = document.getElementById('razaAiBtn');
+      const bgPadSlider = document.getElementById('bgPadSlider');
+      const bgBeatSlider = document.getElementById('bgBeatSlider');
+      const bgEchoBalanceSlider = document.getElementById('bgEchoBalanceSlider');
+      const bgPadVal = document.getElementById('bgPadVal');
+      const bgBeatVal = document.getElementById('bgBeatVal');
+      const bgEchoBalanceVal = document.getElementById('bgEchoBalanceVal');
+      const razaLog = document.getElementById('razaLog');
+
+      razaMoodSelect.addEventListener('change', (e) => {
+        state.razaMood = e.target.value;
+      });
+
+      bgPadSlider.addEventListener('input', (e) => {
+        const pct = Number(e.target.value);
+        state.bgPadLevel = pct / 100;
+        bgPadVal.textContent = `${pct}%`;
+      });
+
+      bgBeatSlider.addEventListener('input', (e) => {
+        const pct = Number(e.target.value);
+        state.bgBeatLevel = pct / 100;
+        bgBeatVal.textContent = `${pct}%`;
+      });
+
+      bgEchoBalanceSlider.addEventListener('input', (e) => {
+        const pct = Number(e.target.value);
+        state.bgEchoBalance = pct / 100;
+        bgEchoBalanceVal.textContent = `${pct}%`;
+        state.params.reverb = pct;
+        state.params.mix = Math.min(68, Math.max(22, Math.round(pct * 0.72)));
+        updateKnobUI('reverb');
+        updateKnobUI('mix');
+        applyLiveAudioParams();
+      });
+
+      function trimSilenceBuffer(buffer, threshold = 0.014, padSec = 0.14) {
+        const chCount = buffer.numberOfChannels;
+        const len = buffer.length;
+        const sr = buffer.sampleRate;
+
+        let firstIdx = len;
+        let lastIdx = 0;
+
+        for (let i = 0; i < len; i++) {
+          let mag = 0;
+          for (let c = 0; c < chCount; c++) {
+            const v = Math.abs(buffer.getChannelData(c)[i]);
+            if (v > mag) mag = v;
+          }
+          if (mag >= threshold) {
+            if (i < firstIdx) firstIdx = i;
+            if (i > lastIdx) lastIdx = i;
+          }
+        }
+
+        if (firstIdx >= lastIdx) return cloneBuffer(buffer);
+
+        const padSamples = Math.floor(padSec * sr);
+        const start = Math.max(0, firstIdx - padSamples);
+        const end = Math.min(len, lastIdx + padSamples);
+        const outLen = Math.max(1, end - start);
+
+        const trimmed = createStandaloneBuffer(chCount, outLen, sr);
+        for (let c = 0; c < chCount; c++) {
+          trimmed.getChannelData(c).set(buffer.getChannelData(c).subarray(start, end));
+        }
+        return trimmed;
+      }
+
+      function analyzeNaatRecording(buffer) {
+        const ch = buffer.getChannelData(0);
+        const sr = buffer.sampleRate;
+        const len = ch.length;
+
+        let sumSq = 0;
+        let peak = 0;
+        let zcrCount = 0;
+
+        for (let i = 0; i < len; i++) {
+          const v = ch[i];
+          sumSq += v * v;
+          const abs = Math.abs(v);
+          if (abs > peak) peak = abs;
+          if (i > 0 && ((ch[i - 1] >= 0 && v < 0) || (ch[i - 1] < 0 && v >= 0))) {
+            zcrCount += 1;
+          }
+        }
+
+        const rms = Math.sqrt(sumSq / Math.max(1, len));
+        const crestDb = peak > 1e-5 && rms > 1e-6 ? 20 * Math.log10(peak / rms) : 12;
+        const avgFreqEst = (zcrCount / Math.max(1, len / sr)) * 0.5;
+
+        // Estimate vocal phrasing / daf pulse from 25ms RMS frames
+        const hop = Math.max(1, Math.floor(sr * 0.025));
+        const frames = [];
+        for (let s = 0; s < len; s += hop) {
+          let e = 0;
+          const end = Math.min(len, s + hop);
+          for (let j = s; j < end; j++) {
+            e += ch[j] * ch[j];
+          }
+          frames.push(Math.sqrt(e / Math.max(1, end - s)));
+        }
+
+        const peakTimes = [];
+        const gate = rms * 1.28;
+        for (let f = 1; f < frames.length - 1; f++) {
+          if (frames[f] > gate && frames[f] >= frames[f - 1] && frames[f] >= frames[f + 1]) {
+            const tSec = (f * hop) / sr;
+            if (!peakTimes.length || tSec - peakTimes[peakTimes.length - 1] > 0.36) {
+              peakTimes.push(tSec);
+            }
+          }
+        }
+
+        let bpm = 82;
+        if (peakTimes.length >= 2) {
+          const diffs = [];
+          for (let i = 1; i < peakTimes.length; i++) {
+            const dt = peakTimes[i] - peakTimes[i - 1];
+            if (dt >= 0.45 && dt <= 1.25) diffs.push(dt);
+          }
+          if (diffs.length) {
+            const avgBeat = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+            bpm = Math.max(64, Math.min(112, Math.round(60 / avgBeat)));
+          }
+        }
+
+        // Choose a warm modal root that complements the vocal register
+        const rootHz = avgFreqEst > 260 ? 164.81 : 146.83; // E3 for higher register, D3 for warm/medium
+        const styleLabel =
+          crestDb > 13.5
+            ? 'Expressive Mehfil / Kalam'
+            : rms < 0.055
+            ? 'Soft Ruhani / Durood'
+            : 'Balanced Studio Naat';
+
+        return { rms, peak, crestDb, bpm, rootHz, styleLabel };
+      }
+
+      function computeRazaPlan(info, moodChoice) {
+        const beatMs = Math.round(60000 / Math.max(60, info.bpm));
+        let mode = info.crestDb > 13.5 ? 'pingpong' : 'digital';
+        let delay = Math.max(185, Math.min(480, Math.round(beatMs * 0.5)));
+        let feedback = info.crestDb > 13.5 ? 32 : 27;
+        let repeats = 5;
+        let reverb = info.rms < 0.055 ? 76 : 66;
+        let padPct = 36;
+        let beatPct = info.bpm > 92 ? 28 : 22;
+        let directionName = `Smart AI (${info.styleLabel})`;
+
+        if (moodChoice === 'ruhani_kalam') {
+          mode = 'digital';
+          delay = 260;
+          feedback = 26;
+          repeats = 5;
+          reverb = 72;
+          padPct = 42;
+          beatPct = 14;
+          directionName = 'Ruhani Kalam';
+        } else if (moodChoice === 'durood_mehfil') {
+          mode = 'pingpong';
+          delay = Math.max(190, Math.min(420, Math.round(beatMs * 0.5)));
+          feedback = 30;
+          repeats = 5;
+          reverb = 64;
+          padPct = 32;
+          beatPct = 36;
+          directionName = 'Durood & Zikr';
+        } else if (moodChoice === 'deep_haram') {
+          mode = 'pingpong';
+          delay = 410;
+          feedback = 38;
+          repeats = 7;
+          reverb = 86;
+          padPct = 46;
+          beatPct = 18;
+          directionName = 'Haram / Deep Hall';
+        }
+
+        return { mode, delay, feedback, repeats, reverb, padPct, beatPct, directionName };
+      }
+
+      async function renderOfflineMaster(sourceBuf, withRazaLayers) {
+        const sr = 44100;
+        const tailSeconds = 2.4;
+        const duration = Math.max(0.6, sourceBuf.duration + tailSeconds);
+        const totalFrames = Math.ceil(duration * sr);
+
+        const offline = new OfflineAudioContext(2, totalFrames, sr);
+
+        const vocalSrc = offline.createBufferSource();
+        vocalSrc.buffer = sourceBuf;
+
+        const stats = analyzeNaatRecording(sourceBuf);
+        const preGain = offline.createGain();
+        if (withRazaLayers && state.razaAiActive && stats.rms > 0.002) {
+          preGain.gain.value = Math.min(2.2, Math.max(0.68, 0.145 / stats.rms));
+        } else {
+          preGain.gain.value = 1.0;
+        }
+
+        vocalSrc.connect(preGain);
+
+        const masterBus = offline.createGain();
+        createStudioGraph(offline, preGain, masterBus, state, state.params);
+        masterBus.connect(offline.destination);
+
+        // Layer 1: Warm Ruhani Background Pad (modal root, fifth & octave drone)
+        // Layer 2: Soft Rhythmic Daf / Zikr Percussion matched to detected pacing
+        if (withRazaLayers && state.razaAiActive) {
+          if (state.bgPadLevel > 0.01) {
+            const padOut = offline.createGain();
+            const padFilter = offline.createBiquadFilter();
+            padFilter.type = 'lowpass';
+            padFilter.frequency.value = 640;
+
+            const root = state.detectedRootHz || 146.83;
+            const chordHz = [root, root * 1.5, root * 2.0];
+
+            chordHz.forEach((freq, idx) => {
+              const osc = offline.createOscillator();
+              osc.type = idx === 0 ? 'sine' : 'triangle';
+              osc.frequency.value = freq;
+              const voiceGain = offline.createGain();
+              voiceGain.gain.value = idx === 0 ? 0.15 : 0.065;
+              osc.connect(voiceGain);
+              voiceGain.connect(padFilter);
+              osc.start(0);
+              osc.stop(duration);
+            });
+
+            const targetPad = state.bgPadLevel * 0.25;
+            const fadeInDur = Math.min(1.4, duration * 0.18);
+            const fadeOutStart = Math.max(fadeInDur + 0.1, duration - 1.5);
+
+            padOut.gain.setValueAtTime(0.0001, 0);
+            padOut.gain.linearRampToValueAtTime(targetPad, fadeInDur);
+            padOut.gain.setValueAtTime(targetPad, fadeOutStart);
+            padOut.gain.linearRampToValueAtTime(0.0001, duration);
+
+            padFilter.connect(padOut);
+            padOut.connect(offline.destination);
+          }
+
+          if (state.bgBeatLevel > 0.01) {
+            const beatSec = 60 / Math.max(55, state.detectedTempo || 82);
+            const dafBus = offline.createGain();
+            dafBus.gain.value = state.bgBeatLevel * 0.34;
+            dafBus.connect(offline.destination);
+
+            let stepIndex = 0;
+            for (let t = 0.1; t < sourceBuf.duration; t += beatSec) {
+              const isAccent = stepIndex % 2 === 0;
+              const osc = offline.createOscillator();
+              const env = offline.createGain();
+
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(isAccent ? 118 : 96, t);
+              osc.frequency.exponentialRampToValueAtTime(isAccent ? 48 : 42, t + 0.18);
+
+              const peakHit = isAccent ? 0.62 : 0.36;
+              env.gain.setValueAtTime(0.0008, t);
+              env.gain.linearRampToValueAtTime(peakHit, t + 0.012);
+              env.gain.exponentialRampToValueAtTime(0.0008, t + 0.24);
+
+              osc.connect(env);
+              env.connect(dafBus);
+              osc.start(t);
+              osc.stop(t + 0.26);
+              stepIndex += 1;
+            }
+          }
+        }
+
+        vocalSrc.start(0);
+        return await offline.startRendering();
+      }
+
+      razaAiBtn.addEventListener('click', async () => {
+        if (!currentBuffer) {
+          setStatus('Pehle Naat/Kalam record ya upload karein, phir Raza AI chalayein.', state.micActive);
+          return;
+        }
+
+        try {
+          razaAiBtn.disabled = true;
+          razaAiBtn.textContent = '✨ Raza AI Recording Samajh Raha Hai...';
+
+          pushHistory();
+          const trimmed = trimSilenceBuffer(currentBuffer, 0.014, 0.14);
+          const info = analyzeNaatRecording(trimmed);
+          const plan = computeRazaPlan(info, razaMoodSelect.value);
+
+          // Normalize vocal peak cleanly before studio processing
+          let peak = 0;
+          for (let c = 0; c < trimmed.numberOfChannels; c++) {
+            const d = trimmed.getChannelData(c);
+            for (let i = 0; i < d.length; i++) {
+              const abs = Math.abs(d[i]);
+              if (abs > peak) peak = abs;
+            }
+          }
+          if (peak > 0.0001) {
+            const normGain = 0.9 / peak;
+            for (let c = 0; c < trimmed.numberOfChannels; c++) {
+              const d = trimmed.getChannelData(c);
+              for (let i = 0; i < d.length; i++) {
+                d[i] = Math.max(-1, Math.min(1, d[i] * normGain));
+              }
+            }
+          }
+
+          currentBuffer = trimmed;
+          selStartFrac = 0;
+          selEndFrac = 1;
+
+          state.detectedTempo = info.bpm;
+          state.detectedRootHz = info.rootHz;
+          state.razaAiActive = true;
+          state.echoOn = true;
+          echoToggleBtn.textContent = 'Echo on';
+          echoToggleBtn.classList.add('active');
+          echoToggleBtn.setAttribute('aria-pressed', 'true');
+
+          state.noiseFilter = true;
+          noiseFilterCheck.checked = true;
+
+          state.mode = plan.mode;
+          modeSelect.value = plan.mode;
+
+          state.params.delay = plan.delay;
+          state.params.feedback = plan.feedback;
+          state.params.repeats = plan.repeats;
+          state.params.effectLevel = 76;
+          state.params.mix = Math.min(68, Math.max(22, Math.round(plan.reverb * 0.72)));
+          state.params.width = 94;
+          state.params.reverb = plan.reverb;
+          state.params.volume = 106;
+
+          state.bgPadLevel = plan.padPct / 100;
+          state.bgBeatLevel = plan.beatPct / 100;
+          state.bgEchoBalance = plan.reverb / 100;
+
+          bgPadSlider.value = String(plan.padPct);
+          bgBeatSlider.value = String(plan.beatPct);
+          bgEchoBalanceSlider.value = String(plan.reverb);
+          bgPadVal.textContent = `${plan.padPct}%`;
+          bgBeatVal.textContent = `${plan.beatPct}%`;
+          bgEchoBalanceVal.textContent = `${plan.reverb}%`;
+
+          knobConfigs.forEach((k) => updateKnobUI(k.id));
+          applyLiveAudioParams();
+          updateRangeLabels();
+          renderWaveform();
+
+          const rootNoteName = info.rootHz > 155 ? 'E3' : 'D3';
+          razaLog.classList.add('visible');
+          razaLog.innerHTML =
+            `<strong>✨ Raza AI Studio Report (${plan.directionName}):</strong>` +
+            `<ul>` +
+            `<li><strong>Analysis:</strong> ~${info.bpm} BPM pacing, ${info.crestDb.toFixed(1)} dB dynamics, ${info.styleLabel}.</li>` +
+            `<li><strong>Trim &amp; Clean:</strong> Shuru/aakhir ka khali hissa trim kiya, anti-hiss filter &amp; vocal EQ set kiya.</li>` +
+            `<li><strong>Echo &amp; Hall:</strong> ${plan.mode.toUpperCase()} delay (${plan.delay} ms) + ${plan.reverb}% hall reverb lagaya.</li>` +
+            `<li><strong>Background Audio:</strong> ${rootNoteName} ruhani pad (${plan.padPct}%) aur soft daf/zikr (${plan.beatPct}%) mix kiya.</li>` +
+            `</ul>`;
+
+          setStatus('Raza AI ne Naat auto-master kar di! Play Master sunein ya WAV download karein.', state.micActive);
+        } catch (err) {
+          setStatus(`Raza AI error: ${err.message}`, state.micActive);
+        } finally {
+          razaAiBtn.disabled = false;
+          razaAiBtn.textContent = '✨ Raza AI: Auto-Edit & Studio Naat Banao';
+        }
+      });
+
+      // ======================================================================
+      // 8. PLAY MASTER & WAV EXPORT
+      // ======================================================================
+      playEditedBtn.addEventListener('click', async () => {
+        if (!currentBuffer) return;
+        if (previewSource) {
+          stopPreview();
+          return;
+        }
+
+        try {
+          playEditedBtn.disabled = true;
+          playEditedBtn.textContent = 'Rendering...';
+          const masterBuf = await renderOfflineMaster(currentBuffer, true);
+
+          const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+          previewCtx = new AudioContextCtor();
+          await previewCtx.resume();
+
+          const src = previewCtx.createBufferSource();
+          src.buffer = masterBuf;
+          src.connect(previewCtx.destination);
+          src.onended = () => {
+            stopPreview();
+          };
+          src.start();
+          previewSource = src;
+          playEditedBtn.textContent = '⏹ Stop Master';
+        } catch (err) {
+          stopPreview();
+          setStatus(`Preview failed: ${err.message}`, state.micActive);
+        } finally {
+          playEditedBtn.disabled = false;
+        }
+      });
+
+      function encodeWavBlob(audioBuf) {
+        const channels = 2;
+        const sampleRate = audioBuf.sampleRate;
+        const numFrames = audioBuf.length;
+        const bitsPerSample = 16;
+        const blockAlign = (channels * bitsPerSample) / 8;
+        const byteRate = sampleRate * blockAlign;
+        const dataBytes = numFrames * blockAlign;
+        const outBuf = new ArrayBuffer(44 + dataBytes);
+        const view = new DataView(outBuf);
+
+        function writeAscii(offset, text) {
+          for (let i = 0; i < text.length; i++) {
+            view.setUint8(offset + i, text.charCodeAt(i));
+          }
+        }
+
+        writeAscii(0, 'RIFF');
+        view.setUint32(4, 36 + dataBytes, true);
+        writeAscii(8, 'WAVE');
+        writeAscii(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, channels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, byteRate, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, bitsPerSample, true);
+        writeAscii(36, 'data');
+        view.setUint32(40, dataBytes, true);
+
+        const left = audioBuf.getChannelData(0);
+        const right = audioBuf.numberOfChannels > 1 ? audioBuf.getChannelData(1) : left;
+
+        let ptr = 44;
+        for (let i = 0; i < numFrames; i++) {
+          const l = Math.max(-1, Math.min(1, left[i]));
+          const r = Math.max(-1, Math.min(1, right[i]));
+          view.setInt16(ptr, l < 0 ? l * 0x8000 : l * 0x7fff, true);
+          view.setInt16(ptr + 2, r < 0 ? r * 0x8000 : r * 0x7fff, true);
+          ptr += 4;
+        }
+
+        return new Blob([outBuf], { type: 'audio/wav' });
+      }
+
+      downloadWavBtn.addEventListener('click', async () => {
+        if (!currentBuffer) return;
+        try {
+          downloadWavBtn.disabled = true;
+          downloadWavBtn.textContent = 'Encoding WAV...';
+          const masterBuf = await renderOfflineMaster(currentBuffer, true);
+          const wavBlob = encodeWavBlob(masterBuf);
+          const url = URL.createObjectURL(wavBlob);
+          const anchor = document.createElement('a');
+          const safeName = (clipNameEl.textContent || 'raza_ai_naat_studio')
+            .replace(/\.wav$/i, '')
+            .replace(/[^\w\-]+/g, '_');
+          anchor.href = url;
+          anchor.download = `${safeName}_studio.wav`;
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
+          setTimeout(() => URL.revokeObjectURL(url), 30000);
+          setStatus(`Downloaded ${anchor.download}.`, state.micActive);
+        } catch (err) {
+          setStatus(`WAV export failed: ${err.message}`, state.micActive);
+        } finally {
+          downloadWavBtn.disabled = false;
+          downloadWavBtn.textContent = '⬇ Download WAV';
+        }
+      });
+
+      // Initialize UI
+      updateRecControls();
+      setStatus('Plug in headphones, then start the microphone.', false);
+    })();
+  </script>
+</body>
+</html>
+```
