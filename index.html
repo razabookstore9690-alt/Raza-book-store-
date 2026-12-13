@@ -79,6 +79,8 @@
   }
 
   button, input, select {
+    <button id="btnDownloadEditedFileEcho" class="action-btn success" type="button" style="width:100%;margin-top:8px;">⬇ Download Edited Echo (WAV)</button>
+
     font-family: inherit;
     touch-action: manipulation;
     cursor: pointer;
@@ -2186,6 +2188,99 @@ document.addEventListener('DOMContentLoaded', function () {
   /* =========================================================
      10. INDEPENDENT RECORDING SYSTEM + INSTANT WAV PLAYBACK
      ========================================================= */
+   var selectedFileEchoBuffer = null;
+
+  on($('audioFileInput'), 'change', async function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    ensureAudioEngine();
+    try {
+      var arr = await f.arrayBuffer();
+      selectedFileEchoBuffer = await audioCtx.decodeAudioData(arr.slice(0));
+    } catch (err) {
+      selectedFileEchoBuffer = null;
+    }
+  });
+
+  async function renderFileEchoEditedWavBuffer() {
+    if (!selectedFileEchoBuffer) {
+      var inp = $('audioFileInput');
+      var f = inp && inp.files && inp.files[0];
+      if (!f) return null;
+      ensureAudioEngine();
+      var arr = await f.arrayBuffer();
+      selectedFileEchoBuffer = await audioCtx.decodeAudioData(arr.slice(0));
+    }
+
+    var srcBuf = selectedFileEchoBuffer;
+    var rate = srcBuf.sampleRate;
+    var dur = srcBuf.duration;
+    var offCtx = new OfflineAudioContext(srcBuf.numberOfChannels, srcBuf.length, rate);
+
+    var src = offCtx.createBufferSource();
+    src.buffer = srcBuf;
+
+    var startPct = $('edTrimStart') ? (parseFloat($('edTrimStart').value) || 0) / 100 : 0;
+    var endPct = $('edTrimEnd') ? (parseFloat($('edTrimEnd').value) || 100) / 100 : 1;
+    var trimStartSec = Math.max(0, Math.min(dur * 0.9, dur * startPct));
+    var playDur = Math.max(0.2, (dur * Math.max(startPct + 0.05, endPct)) - trimStartSec);
+
+    var vol = $('edVolume') ? (parseFloat($('edVolume').value) || 1.0) : 1.0;
+    var fadeIn = $('edFadeIn') ? (parseFloat($('edFadeIn').value) || 0) : 0;
+    var fadeOut = $('edFadeOut') ? (parseFloat($('edFadeOut').value) || 0) : 0;
+
+    var gain = offCtx.createGain();
+    gain.gain.setValueAtTime(fadeIn > 0 ? 0.001 : vol, 0);
+    if (fadeIn > 0) gain.gain.linearRampToValueAtTime(vol, Math.min(playDur * 0.5, fadeIn));
+    if (fadeOut > 0) {
+      gain.gain.setValueAtTime(vol, Math.max(0, playDur - fadeOut));
+      gain.gain.linearRampToValueAtTime(0.001, playDur);
+    }
+
+    var echoMix = state.effectOn ? Math.max(0.15, state.elevel * 0.85) : (($('edEchoMix') ? parseFloat($('edEchoMix').value) : 0.35) || 0.35);
+    var dly = offCtx.createDelay(3.0);
+    dly.delayTime.value = Math.min(2.8, getComputedDelayMs() / 1000);
+
+    var fb = offCtx.createGain();
+    fb.gain.value = Math.min(0.85, Math.max(0.15, state.fback * 0.85));
+
+    var wet = offCtx.createGain();
+    wet.gain.value = echoMix;
+
+    src.connect(gain);
+    gain.connect(offCtx.destination);
+    gain.connect(dly);
+    dly.connect(fb);
+    fb.connect(dly);
+    dly.connect(wet);
+    wet.connect(offCtx.destination);
+
+    src.start(0, trimStartSec, playDur);
+    return await offCtx.startRendering();
+  }
+
+  on($('btnDownloadEditedFileEcho'), 'click', async function () {
+    var btn = $('btnDownloadEditedFileEcho');
+    var oldTxt = btn ? btn.textContent : '';
+    if (btn) btn.textContent = '⏳ Rendering Edited WAV...';
+    try {
+      var rendered = await renderFileEchoEditedWavBuffer();
+      if (!rendered) {
+        alert('Pehle koi audio file chunein.');
+        return;
+      }
+      var inp = $('audioFileInput');
+      var baseName = (inp && inp.files && inp.files[0])
+        ? inp.files[0].name.replace(/\.[^/.]+$/, '')
+        : 'Echo_Audio';
+      downloadAudioBufferAsWav(rendered, baseName + '_Edited_Echo.wav');
+    } catch (err) {
+      alert('Edited file render nahi ho saki: ' + err.message);
+    } finally {
+      if (btn) btn.textContent = oldTxt || '⬇ Download Edited Echo (WAV)';
+    }
+  });
+
   var mediaRecorder = null;
   var recordedChunks = [];
   var recTimerInterval = null;
